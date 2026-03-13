@@ -1,0 +1,27 @@
+# Claude Code local settings
+.claude/
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+*.g.dart
+*.freezed.dart
+pubspec.lock
+
+# Android
+ev_charging_app/android/.gradle/
+ev_charging_app/android/local.properties
+ev_charging_app/android/key.properties
+
+# iOS
+ev_charging_app/ios/Pods/
+ev_charging_app/ios/.symlinks/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/

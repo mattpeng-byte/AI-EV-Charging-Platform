@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EV 充電平台</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<style>
+:root{
+  --green:#00C853;--green-d:#1B5E20;--green-m:#2E7D32;
+  --blue:#2196F3;--orange:#FF6D00;--red:#D32F2F;
+  --bg:#F0F2F5;--surface:#fff;
+  --sidebar:240px;--topbar:64px;
+  --shadow:0 2px 12px rgba(0,0,0,.08);
+  --radius:14px;--radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:#212121;overflow:hidden;height:100vh}
+
+/* ── Login ── */
+#login-screen{
+  position:fixed;inset:0;background:linear-gradient(135deg,var(--green-d),var(--green));
+  display:flex;align-items:center;justify-content:center;z-index:9999;
+}
+.login-card{
+  background:#fff;border-radius:24px;padding:48px 40px;width:420px;
+  box-shadow:0 24px 64px rgba(0,0,0,.18);
+}
+.login-logo{
+  width:72px;height:72px;border-radius:18px;background:var(--green);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 20px;
+  box-shadow:0 8px 24px rgba(0,200,83,.35);
+}
+.login-logo .material-icons{font-size:42px;color:#fff}
+.login-title{text-align:center;font-size:26px;font-weight:900;margin-bottom:4px}
+.login-sub{text-align:center;color:#9e9e9e;font-size:14px;margin-bottom:36px}
+.form-label{font-size:13px;font-weight:700;margin-bottom:6px;display:block;color:#424242}
+.form-row{display:flex;gap:10px;margin-bottom:14px}
+.inp{
+  width:100%;padding:12px 14px;border:2px solid #e0e0e0;border-radius:var(--radius-sm);
+  font-size:14px;font-family:inherit;outline:none;transition:.2s;
+}
+.inp:focus{border-color:var(--green)}
+.btn{
+  width:100%;padding:13px;border:none;border-radius:var(--radius-sm);
+  font-size:15px;font-weight:700;cursor:pointer;transition:.15s;font-family:inherit;
+}
+.btn-primary{background:var(--green);color:#fff}
+.btn-primary:hover{background:#00a846;transform:translateY(-1px)}
+.btn-primary:disabled{background:#b0bec5;transform:none;cursor:not-allowed}
+.btn-outline{background:#fff;color:#0A66C2;border:2px solid #0A66C2}
+.btn-outline:hover{background:#e8f0fe}
+.btn-sm{width:auto;padding:12px 16px;font-size:13px;flex-shrink:0}
+.divider{display:flex;align-items:center;gap:14px;margin:20px 0;color:#9e9e9e;font-size:13px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:#e0e0e0}
+.otp-note{font-size:12px;color:#43a047;background:#e8f5e9;padding:8px 12px;border-radius:6px;margin-top:8px}
+.login-link{text-align:center;margin-top:18px;font-size:13px;color:#757575}
+.login-link a{color:var(--green);font-weight:700;cursor:pointer;text-decoration:none}
+.login-link a:hover{text-decoration:underline}
+
+/* ── Register Screen ── */
+#register-screen{
+  position:fixed;inset:0;background:linear-gradient(135deg,var(--green-d),var(--green));
+  display:none;align-items:center;justify-content:center;z-index:9998;
+}
+.reg-card{
+  background:#fff;border-radius:24px;padding:40px;width:480px;max-height:92vh;overflow-y:auto;
+  box-shadow:0 24px 64px rgba(0,0,0,.18);
+}
+.reg-card::-webkit-scrollbar{width:4px}
+.reg-card::-webkit-scrollbar-thumb{background:#e0e0e0;border-radius:2px}
+/* Step progress */
+.reg-steps{display:flex;align-items:center;justify-content:center;margin-bottom:28px;gap:0}
+.step-item{display:flex;flex-direction:column;align-items:center;gap:6px}
+.step-dot{
+  width:32px;height:32px;border-radius:50%;border:2px solid #e0e0e0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+  color:#9e9e9e;background:#fff;transition:.2s;position:relative;
+}
+.step-dot.active{border-color:var(--green);color:var(--green)}
+.step-dot.done{border-color:var(--green);background:var(--green);color:#fff}
+.step-label{font-size:11px;color:#9e9e9e;font-weight:600;white-space:nowrap}
+.step-label.active{color:var(--green)}
+.step-line{flex:1;height:2px;background:#e0e0e0;margin:0 8px;margin-bottom:18px;min-width:40px;transition:.2s}
+.step-line.done{background:var(--green)}
+.reg-step-title{font-size:18px;font-weight:800;margin-bottom:4px}
+.reg-step-sub{font-size:13px;color:#9e9e9e;margin-bottom:22px}
+.sel{
+  width:100%;padding:11px 14px;border:2px solid #e0e0e0;border-radius:var(--radius-sm);
+  font-size:14px;font-family:inherit;outline:none;transition:.2s;background:#fff;
+  appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%239e9e9e' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;cursor:pointer;
+}
+.sel:focus{border-color:var(--green)}
+.inp-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.form-mb{margin-bottom:14px}
+.reg-nav{display:flex;gap:10px;margin-top:22px}
+.reg-nav .btn{flex:1}
+.badge-region{display:inline-flex;align-items:center;gap:4px;background:#e8f5e9;color:var(--green-m);
+  font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;margin-top:8px}
+.time-pref-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.time-chip{
+  padding:8px 6px;border:2px solid #e0e0e0;border-radius:8px;text-align:center;
+  font-size:12px;font-weight:600;cursor:pointer;transition:.15s;color:#616161;
+}
+.time-chip:hover{border-color:var(--green);color:var(--green)}
+.time-chip.selected{border-color:var(--green);background:var(--green);color:#fff}
+.notif-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f5f5f5}
+.notif-row:last-child{border-bottom:none}
+.notif-label{font-size:13px;font-weight:600}
+.notif-sub{font-size:11px;color:#9e9e9e;margin-top:1px}
+.reg-check{width:18px;height:18px;accent-color:var(--green);cursor:pointer}
+
+/* ── App Layout ── */
+#app{display:none;height:100vh;overflow:hidden}
+.app-layout{display:grid;grid-template-columns:var(--sidebar) 1fr;height:100vh}
+
+/* ── Sidebar ── */
+#sidebar{
+  background:linear-gradient(180deg,var(--green-d),#1a3a1f);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.sidebar-logo{
+  padding:20px 20px 16px;display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+.sidebar-logo-icon{
+  width:40px;height:40px;border-radius:10px;background:var(--green);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.sidebar-logo-icon .material-icons{font-size:24px;color:#fff}
+.sidebar-logo-text{color:#fff;font-size:15px;font-weight:700;line-height:1.2}
+.sidebar-logo-text small{font-weight:400;font-size:11px;opacity:.7;display:block}
+.nav-section{padding:12px 12px 4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.45);letter-spacing:.8px}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:11px 16px;margin:2px 8px;
+  border-radius:10px;cursor:pointer;color:rgba(255,255,255,.75);font-size:14px;font-weight:500;
+  transition:.15s;
+}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-item.active{background:var(--green);color:#fff;box-shadow:0 4px 12px rgba(0,200,83,.4)}
+.nav-item .material-icons{font-size:20px;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;padding:16px;border-top:1px solid rgba(255,255,255,.12)}
+.user-chip{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;cursor:pointer;transition:.15s}
+.user-chip:hover{background:rgba(255,255,255,.1)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;flex-shrink:0}
+.user-info{flex:1;overflow:hidden}
+.user-name{color:#fff;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-car{color:rgba(255,255,255,.55);font-size:11px}
+.badge-linkedin{background:#0A66C2;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;margin-left:4px}
+
+/* ── Main Area ── */
+#main{display:flex;flex-direction:column;overflow:hidden;height:100vh}
+#topbar{
+  background:#fff;height:var(--topbar);display:flex;align-items:center;
+  padding:0 24px;gap:16px;box-shadow:0 1px 0 #e0e0e0;flex-shrink:0;
+}
+.topbar-title{font-size:18px;font-weight:700;color:#212121;flex:1}
+.topbar-search{
+  display:flex;align-items:center;background:#f5f5f5;border-radius:10px;
+  padding:8px 14px;gap:8px;width:260px;
+}
+.topbar-search input{border:none;background:transparent;outline:none;font-size:13px;font-family:inherit;width:100%}
+.topbar-search .material-icons{font-size:18px;color:#9e9e9e}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:none;background:#f5f5f5;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.icon-btn:hover{background:#e0e0e0}
+.icon-btn .material-icons{font-size:20px;color:#616161}
+.notif-dot{position:relative}
+.notif-dot::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;background:var(--red);border-radius:50%;border:2px solid #fff;transition:.2s}
+.notif-dot.read::after{display:none}
+
+/* ── Notification Panel ── */
+#notif-panel{
+  position:fixed;top:72px;right:16px;width:360px;
+  background:#fff;border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.16);
+  z-index:500;display:none;flex-direction:column;max-height:520px;overflow:hidden;
+  animation:slideDown .18s ease;
+}
+#notif-panel.open{display:flex}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.notif-panel-header{padding:16px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f0f0f0;flex-shrink:0}
+.notif-panel-title{font-size:15px;font-weight:700}
+.notif-mark-all{font-size:12px;color:var(--green);font-weight:700;cursor:pointer;border:none;background:none;font-family:inherit;padding:0}
+.notif-mark-all:hover{opacity:.75}
+.notif-list{overflow-y:auto;flex:1}
+.notif-item{display:flex;align-items:flex-start;gap:12px;padding:13px 18px;border-bottom:1px solid #f9f9f9;cursor:pointer;transition:.12s;position:relative}
+.notif-item:hover{background:#f8f9fa}
+.notif-item.unread{background:#f0faf4}
+.notif-item.unread::before{content:'';position:absolute;left:6px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;background:var(--green)}
+.notif-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.notif-icon .material-icons{font-size:20px}
+.notif-content{flex:1;min-width:0}
+.notif-title{font-size:13px;font-weight:700;margin-bottom:2px}
+.notif-desc{font-size:12px;color:#757575;line-height:1.4}
+.notif-time{font-size:11px;color:#bdbdbd;margin-top:3px}
+.notif-empty{padding:40px 20px;text-align:center;color:#9e9e9e;font-size:13px}
+.notif-empty .material-icons{font-size:36px;display:block;margin-bottom:8px;opacity:.4}
+
+/* ── Pages ── */
+.page{display:none;height:calc(100vh - var(--topbar));overflow:auto}
+.page.active{display:flex;flex-direction:column}
+
+/* ── MAP PAGE ── */
+#page-map{flex-direction:row !important;overflow:hidden}
+#station-list-panel{width:380px;flex-shrink:0;overflow-y:auto;background:var(--bg);padding:16px;border-right:1px solid #e0e0e0}
+#map-container{flex:1;position:relative}
+#map{height:100%;width:100%}
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;
+  background:#fff;border:1.5px solid #e0e0e0;color:#616161;transition:.15s;white-space:nowrap;
+}
+.chip.active,.chip:hover{background:var(--green);border-color:var(--green);color:#fff}
+.station-count{font-size:13px;color:#9e9e9e;margin-bottom:10px}
+.station-card{
+  background:#fff;border-radius:var(--radius);padding:16px;margin-bottom:10px;
+  cursor:pointer;transition:.15s;box-shadow:var(--shadow);border:2px solid transparent;
+}
+.station-card:hover,.station-card.selected{border-color:var(--green);transform:translateY(-1px)}
+.station-card-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.station-icon{
+  width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.station-icon .material-icons{font-size:22px}
+.station-name{font-size:14px;font-weight:700;margin-bottom:2px}
+.station-op{font-size:11px;color:#9e9e9e}
+.status-badge{
+  margin-left:auto;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;
+}
+.status-available{background:#e8f5e9;color:var(--green)}
+.status-busy{background:#fff3e0;color:var(--orange)}
+.status-offline{background:#fce4ec;color:var(--red)}
+.station-stats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.stat-chip{
+  display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:6px;
+  font-size:11px;font-weight:600;background:#f5f5f5;
+}
+.stat-chip .material-icons{font-size:13px}
+.station-address{font-size:11px;color:#9e9e9e;display:flex;align-items:center;gap:3px}
+.station-address .material-icons{font-size:13px}
+.dist-badge{margin-left:auto;font-size:12px;font-weight:700;color:#616161}
+
+/* ── DETAIL PAGE ── */
+#page-detail{padding:0;overflow:auto}
+.detail-layout{display:grid;grid-template-columns:1fr 380px;gap:0;height:100%}
+.detail-main{padding:24px;overflow-y:auto}
+.detail-sidebar{padding:24px;background:#fff;border-left:1px solid #e0e0e0;overflow-y:auto}
+.back-btn{
+  display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--green);
+  font-weight:700;font-size:14px;margin-bottom:20px;padding:8px 0;
+}
+.back-btn .material-icons{font-size:20px}
+.back-btn:hover{opacity:.75}
+.detail-station-name{font-size:24px;font-weight:900;margin-bottom:4px}
+.detail-station-sub{color:#9e9e9e;font-size:14px;margin-bottom:20px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-box{background:#fff;border-radius:var(--radius);padding:16px;text-align:center;box-shadow:var(--shadow)}
+.stat-box-val{font-size:20px;font-weight:800;margin-bottom:4px}
+.stat-box-label{font-size:11px;color:#9e9e9e;font-weight:600}
+.section-title{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title .material-icons{font-size:18px;color:var(--green)}
+
+/* Queue Chart */
+.queue-chart{
+  background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:20px;
+}
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:100px;margin-bottom:8px}
+.chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.chart-bar{width:100%;border-radius:4px 4px 0 0;transition:.4s;min-height:4px}
+.chart-label{font-size:9px;color:#9e9e9e;text-align:center;white-space:nowrap}
+.chart-val{font-size:9px;color:#616161;text-align:center}
+.chart-legend{display:flex;gap:16px;justify-content:center;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#9e9e9e}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+
+/* SOC Estimator */
+.soc-estimator{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.soc-row{margin-bottom:16px}
+.soc-label-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.soc-label{font-size:13px;font-weight:700}
+.soc-val{font-size:18px;font-weight:800}
+input[type=range]{width:100%;accent-color:var(--green);cursor:pointer}
+.battery-vis{height:18px;border-radius:6px;background:#f5f5f5;overflow:hidden;position:relative;margin-top:10px}
+.battery-current{position:absolute;top:0;left:0;height:100%;border-radius:6px;transition:.2s}
+.battery-target{position:absolute;top:0;left:0;height:100%;border-radius:6px;transition:.2s}
+
+/* Estimate Result */
+.estimate-result{
+  background:linear-gradient(135deg,rgba(0,200,83,.06),rgba(0,200,83,.12));
+  border:1.5px solid rgba(0,200,83,.2);border-radius:var(--radius);
+  padding:16px 20px;margin-bottom:16px;
+}
+.estimate-grid{display:flex;justify-content:space-around;text-align:center}
+.est-val{font-size:22px;font-weight:800;margin-bottom:2px}
+.est-label{font-size:11px;color:#9e9e9e;font-weight:600}
+
+/* AI Ad Banner */
+.ad-banner{
+  background:linear-gradient(135deg,#FF8F00,#E65100);
+  border-radius:var(--radius);padding:16px 20px;margin-bottom:16px;
+  display:flex;align-items:center;gap:14px;cursor:pointer;transition:.15s;
+}
+.ad-banner:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(230,81,0,.3)}
+.ad-icon{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ad-icon .material-icons{font-size:26px;color:#fff}
+.ad-title{color:#fff;font-size:14px;font-weight:700;margin-bottom:3px}
+.ad-desc{color:rgba(255,255,255,.8);font-size:12px}
+.ad-cta{margin-left:auto;background:rgba(255,255,255,.25);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
+
+/* Sidebar detail actions */
+.action-btn{
+  width:100%;padding:14px;border:none;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:700;cursor:pointer;transition:.15s;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;
+}
+.action-primary{background:var(--green);color:#fff}
+.action-primary:hover{background:#00a846;transform:translateY(-1px)}
+.action-primary:disabled{background:#b0bec5;cursor:not-allowed;transform:none}
+.action-secondary{background:#fff;color:var(--green);border:2px solid var(--green)}
+.action-secondary:hover{background:#e8f5e9}
+.amenity-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.amenity-chip{
+  padding:4px 10px;background:#f5f5f5;border-radius:12px;font-size:11px;
+  display:flex;align-items:center;gap:4px;
+}
+.amenity-chip .material-icons{font-size:13px;color:#9e9e9e}
+
+/* ── PAYMENT PAGE ── */
+#page-payment{align-items:center;justify-content:center;padding:24px}
+.payment-wrap{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%;max-width:840px}
+.card{background:#fff;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.card-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.order-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:14px;border-bottom:1px solid #f5f5f5}
+.order-row:last-child{border-bottom:none;font-size:18px;font-weight:800;color:var(--green)}
+.order-row .label{color:#9e9e9e}
+.pay-method{
+  display:flex;align-items:center;gap:14px;padding:14px;border-radius:10px;
+  border:2px solid #e0e0e0;cursor:pointer;margin-bottom:8px;transition:.15s;
+}
+.pay-method:hover{border-color:var(--green)}
+.pay-method.selected{border-color:var(--green);background:rgba(0,200,83,.05)}
+.pay-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pay-name{font-weight:700;font-size:14px}
+.pay-sub{font-size:11px;color:#9e9e9e}
+.pay-check{margin-left:auto;color:var(--green);display:none}
+.pay-method.selected .pay-check{display:block}
+.pay-btn{
+  width:100%;padding:15px;border:none;border-radius:var(--radius-sm);
+  background:var(--green);color:#fff;font-size:16px;font-weight:700;
+  cursor:pointer;margin-top:14px;transition:.15s;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.pay-btn:hover{background:#00a846;transform:translateY(-1px)}
+.pay-note{text-align:center;font-size:12px;color:#9e9e9e;margin-top:8px}
+
+/* ── MONITOR PAGE ── */
+#page-monitor{align-items:center;justify-content:center;padding:24px}
+.monitor-wrap{display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:start;max-width:760px;width:100%}
+.monitor-ring-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ring-svg{filter:drop-shadow(0 8px 24px rgba(0,200,83,.2))}
+.ring-track{fill:none;stroke:#f5f5f5;stroke-width:14}
+.ring-progress{fill:none;stroke-width:14;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px;transition:stroke-dashoffset .5s ease}
+.ring-text-soc{font-size:36px;font-weight:900;fill:#212121;text-anchor:middle}
+.ring-text-label{font-size:12px;fill:#9e9e9e;text-anchor:middle}
+.monitor-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.monitor-stat{background:#fff;border-radius:var(--radius);padding:16px;text-align:center;box-shadow:var(--shadow)}
+.monitor-stat .material-icons{font-size:26px;margin-bottom:8px}
+.monitor-stat-val{font-size:20px;font-weight:800;margin-bottom:4px}
+.monitor-stat-label{font-size:11px;color:#9e9e9e;font-weight:600}
+.monitor-status{
+  grid-column:1/-1;border-radius:var(--radius);padding:14px 20px;
+  display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;
+}
+.monitor-status.charging{background:rgba(33,150,243,.1);color:var(--blue)}
+.monitor-status.done{background:rgba(0,200,83,.1);color:var(--green)}
+.stop-btn{
+  grid-column:1/-1;padding:13px;border:2px solid var(--red);border-radius:var(--radius-sm);
+  background:#fff;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;transition:.15s;
+}
+.stop-btn:hover{background:#fce4ec}
+
+/* ── Offer Detail Modal ── */
+#offer-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:600;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
+#offer-modal.open{display:flex}
+.offer-sheet{background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:520px;padding:0 0 24px;animation:sheetUp .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes sheetUp{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+.offer-sheet-hero{background:linear-gradient(135deg,var(--green-d),var(--green-m));padding:32px 24px 24px;border-radius:24px 24px 0 0;position:relative}
+.offer-sheet-icon{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:14px}
+.offer-sheet-brand{color:#fff;font-size:22px;font-weight:900;margin-bottom:4px}
+.offer-sheet-meta{color:rgba(255,255,255,.75);font-size:13px;display:flex;align-items:center;gap:6px}
+.offer-sheet-close{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.offer-sheet-close .material-icons{font-size:18px}
+.offer-sheet-body{padding:20px 24px 8px}
+.offer-detail-text{font-size:15px;color:#212121;line-height:1.7;margin-bottom:16px}
+.offer-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.offer-tag{font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px}
+.offer-ai-note{display:flex;align-items:center;gap:8px;background:#e8f5e9;border-radius:10px;padding:12px 14px;font-size:12px;color:var(--green-d);margin-bottom:20px}
+.offer-ai-note .material-icons{font-size:16px;color:var(--green);flex-shrink:0}
+.offer-claim-btn{width:calc(100% - 48px);margin:0 24px;padding:16px;background:var(--green);color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s}
+.offer-claim-btn:hover{background:var(--green-d)}
+.offer-claim-btn.claimed{background:#43a047}
+.offer-claim-btn .material-icons{font-size:20px}
+
+/* ── HISTORY PAGE ── */
+#page-history{padding:24px}
+.history-header{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.summary-card{
+  background:linear-gradient(135deg,var(--green-m),var(--green-d));
+  border-radius:var(--radius);padding:20px;text-align:center;
+}
+.summary-card-val{font-size:26px;font-weight:900;color:#fff;margin-bottom:4px}
+.summary-card-label{font-size:12px;color:rgba(255,255,255,.75);font-weight:600}
+.history-table{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.table-header{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:16px;padding:14px 20px;background:#f8f9fa;border-bottom:1px solid #e0e0e0;font-size:12px;font-weight:700;color:#9e9e9e}
+.table-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:16px;padding:14px 20px;border-bottom:1px solid #f5f5f5;font-size:13px;align-items:center;transition:.1s}
+.table-row:last-child{border-bottom:none}
+.table-row:hover{background:#f8f9fa}
+.table-station{font-weight:700}
+.table-op{font-size:11px;color:#9e9e9e}
+.cost-val{font-weight:800;font-size:16px;color:var(--green)}
+.receipt-btn{
+  padding:5px 12px;background:#e8f5e9;color:var(--green);border:none;border-radius:6px;
+  font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+
+/* ── PROFILE PAGE ── */
+#page-profile{padding:24px}
+.profile-layout{display:grid;grid-template-columns:320px 1fr;gap:20px;max-width:900px}
+.profile-card{background:#fff;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:14px}
+.profile-avatar{
+  width:64px;height:64px;border-radius:50%;background:var(--green);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  font-size:28px;font-weight:900;margin-bottom:14px;
+}
+.profile-name{font-size:20px;font-weight:800;margin-bottom:4px}
+.profile-sub{font-size:13px;color:#9e9e9e;margin-bottom:12px}
+.profile-badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700}
+.badge-green{background:#e8f5e9;color:var(--green)}
+.badge-blue{background:#e3f2fd;color:var(--blue)}
+.profile-section-title{font-size:13px;font-weight:700;color:#9e9e9e;letter-spacing:.5px;margin-bottom:10px;text-transform:uppercase}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f5f5f5}
+.setting-row:last-child{border-bottom:none}
+.setting-info .setting-label{font-size:14px;font-weight:600;margin-bottom:2px}
+.setting-info .setting-sub{font-size:12px;color:#9e9e9e}
+.toggle{position:relative;width:42px;height:22px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{
+  position:absolute;inset:0;background:#ccc;border-radius:11px;cursor:pointer;transition:.25s;
+}
+.toggle input:checked + .toggle-slider{background:var(--green)}
+.toggle-slider::before{
+  content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;
+  left:3px;top:3px;transition:.25s;box-shadow:0 1px 4px rgba(0,0,0,.2);
+}
+.toggle input:checked + .toggle-slider::before{transform:translateX(20px)}
+.logout-btn{
+  width:100%;padding:12px;border:2px solid var(--red);border-radius:var(--radius-sm);
+  background:#fff;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;transition:.15s;
+}
+.logout-btn:hover{background:#fce4ec}
+
+/* ── Modal ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px);
+}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:20px;padding:28px;width:420px;box-shadow:0 24px 64px rgba(0,0,0,.2)}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:8px}
+.modal-body{font-size:14px;color:#616161;margin-bottom:24px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+.modal-btn{padding:10px 20px;border-radius:var(--radius-sm);border:none;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+.modal-cancel{background:#f5f5f5;color:#616161}
+.modal-cancel:hover{background:#e0e0e0}
+.modal-confirm{background:var(--red);color:#fff}
+.modal-confirm:hover{background:#b71c1c}
+
+/* ── Leaflet custom markers ── */
+.custom-marker{
+  width:36px;height:36px;border-radius:50%;border:3px solid #fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:#fff;cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,.25);transition:.15s;
+}
+.custom-marker:hover{transform:scale(1.15)}
+.leaflet-popup-content-wrapper{border-radius:12px !important;box-shadow:0 8px 24px rgba(0,0,0,.15) !important}
+.popup-content{padding:4px 4px 0}
+.popup-name{font-weight:700;font-size:14px;margin-bottom:4px}
+.popup-sub{font-size:12px;color:#9e9e9e}
+.popup-stat{display:flex;gap:8px;margin-top:6px}
+.popup-chip{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:#f5f5f5}
+
+/* ── Charging Status Bar ── */
+#charging-bar{
+  position:fixed;bottom:0;left:var(--sidebar);right:0;z-index:400;
+  background:linear-gradient(90deg,#1B5E20,#2E7D32);
+  display:none;align-items:center;gap:16px;padding:0 20px;height:56px;
+  box-shadow:0 -2px 16px rgba(0,0,0,.18);
+}
+#charging-bar.active{display:flex}
+.cb-pulse{width:10px;height:10px;border-radius:50%;background:#69f0ae;flex-shrink:0;
+  animation:cbPulse 1.2s ease-in-out infinite}
+@keyframes cbPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.cb-station{color:#fff;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.cb-divider{width:1px;height:24px;background:rgba(255,255,255,.2);flex-shrink:0}
+.cb-soc-wrap{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.cb-soc-track{width:90px;height:6px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden}
+.cb-soc-fill{height:100%;border-radius:3px;background:#69f0ae;transition:width .4s}
+.cb-soc-text{color:#fff;font-size:12px;font-weight:700;min-width:36px}
+.cb-stat{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.cb-stat-val{color:#fff;font-size:13px;font-weight:800;line-height:1.2}
+.cb-stat-label{color:rgba(255,255,255,.6);font-size:10px;font-weight:600}
+.cb-go-btn{margin-left:auto;padding:7px 16px;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.4);border-radius:8px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:5px}
+.cb-go-btn:hover{background:rgba(255,255,255,.3)}
+.cb-go-btn .material-icons{font-size:15px}
+body.charging-active .page{margin-bottom:56px}
+
+/* ── Ad Push Card ── */
+#ad-card{
+  position:fixed;bottom:64px;right:20px;width:340px;
+  background:#fff;border-radius:16px;
+  box-shadow:0 8px 32px rgba(0,0,0,.18);
+  z-index:450;display:none;overflow:hidden;
+  animation:adSlideUp .3s cubic-bezier(.34,1.56,.64,1);
+}
+#ad-card.show{display:block}
+@keyframes adSlideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.ad-header{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 14px 10px;
+}
+.ad-merchant-icon{
+  width:44px;height:44px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;flex-shrink:0;
+}
+.ad-merchant-info{flex:1;min-width:0}
+.ad-merchant-name{font-size:14px;font-weight:800;color:#212121;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-merchant-meta{font-size:11px;color:#9e9e9e;margin-top:2px}
+.ad-close-btn{width:28px;height:28px;border-radius:50%;border:none;background:#f5f5f5;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+.ad-close-btn:hover{background:#e0e0e0}
+.ad-close-btn .material-icons{font-size:16px;color:#757575}
+.ad-body{padding:0 14px 6px}
+.ad-offer-text{font-size:13px;color:#424242;line-height:1.5}
+.ad-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ad-tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+.ad-tag.time{background:#fff3e0;color:#e65100}
+.ad-tag.discount{background:#e8f5e9;color:#1b5e20}
+.ad-tag.dist{background:#e3f2fd;color:#0d47a1}
+.ad-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 12px;border-top:1px solid #f5f5f5;margin-top:8px}
+.ad-label{font-size:10px;color:#bdbdbd;font-weight:600;display:flex;align-items:center;gap:3px}
+.ad-label .material-icons{font-size:13px}
+.ad-cta{padding:8px 18px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+.ad-cta:hover{background:var(--green-d)}
+.ad-progress{height:3px;background:#f0f0f0;position:relative}
+.ad-progress-fill{height:100%;background:var(--green);transition:width 1s linear}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d0d0d0;border-radius:10px}
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ LOGIN ═══════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo"><span class="material-icons">ev_station</span></div>
+    <div class="login-title">EV 充電平台</div>
+    <div class="login-sub">AI 智能充電 · 台灣全覆蓋</div>
+    <label class="form-label">手機號碼</label>
+    <div class="form-row">
+      <input class="inp" id="phone-inp" type="tel" placeholder="09XXXXXXXX" maxlength="10"/>
+      <button class="btn btn-primary btn-sm" id="otp-btn" onclick="sendOtp()">取得驗證碼</button>
+    </div>
+    <div id="otp-section" style="display:none">
+      <label class="form-label">驗證碼</label>
+      <div class="form-row">
+        <input class="inp" id="otp-inp" type="text" placeholder="輸入 6 位驗證碼" maxlength="6"/>
+      </div>
+      <div class="otp-note">✓ Demo 模式：驗證碼為 <strong>123456</strong></div>
+      <br/>
+      <button class="btn btn-primary" onclick="doLogin()">登入</button>
+    </div>
+    <div class="login-link">還沒有帳戶？<a onclick="showRegister()">立即註冊</a></div>
+    <div class="login-link" style="margin-top:10px"><a href="admin.html" style="color:#9e9e9e;font-weight:400;font-size:12px">管理員後台登入</a></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ REGISTER ═══════════════════════════════ -->
+<div id="register-screen">
+  <div class="reg-card">
+    <div class="login-logo"><span class="material-icons">person_add</span></div>
+    <div class="login-title" style="text-align:center">建立帳戶</div>
+    <div class="login-sub">加入 EV 充電平台，開始智慧充電</div>
+
+    <!-- Step progress indicator -->
+    <div class="reg-steps">
+      <div class="step-item">
+        <div class="step-dot active" id="sdot-1">1</div>
+        <div class="step-label active" id="slabel-1">基本資料</div>
+      </div>
+      <div class="step-line" id="sline-1"></div>
+      <div class="step-item">
+        <div class="step-dot" id="sdot-2">2</div>
+        <div class="step-label" id="slabel-2">車輛資訊</div>
+      </div>
+      <div class="step-line" id="sline-2"></div>
+      <div class="step-item">
+        <div class="step-dot" id="sdot-3">3</div>
+        <div class="step-label" id="slabel-3">地區偏好</div>
+      </div>
+    </div>
+
+    <!-- ── Step 1: Basic Info ── -->
+    <div id="reg-step-1">
+      <div class="reg-step-title">基本資料</div>
+      <div class="reg-step-sub">請填寫您的帳戶資訊</div>
+      <label class="form-label">姓名</label>
+      <div class="form-mb"><input class="inp" id="reg-name" type="text" placeholder="請輸入真實姓名"/></div>
+      <label class="form-label">手機號碼</label>
+      <div class="form-row">
+        <input class="inp" id="reg-phone" type="tel" placeholder="09XXXXXXXX" maxlength="10"/>
+        <button class="btn btn-primary btn-sm" onclick="sendRegOtp()">取得驗證碼</button>
+      </div>
+      <div id="reg-otp-section" style="display:none">
+        <label class="form-label">驗證碼</label>
+        <div class="form-mb"><input class="inp" id="reg-otp" type="text" placeholder="輸入 6 位驗證碼" maxlength="6"/></div>
+        <div class="otp-note">✓ Demo 模式：驗證碼為 <strong>123456</strong></div>
+      </div>
+      <br/>
+      <label class="form-label">電子信箱（選填）</label>
+      <div class="form-mb"><input class="inp" id="reg-email" type="email" placeholder="yourname@email.com"/></div>
+    </div>
+
+    <!-- ── Step 2: Vehicle Info ── -->
+    <div id="reg-step-2" style="display:none">
+      <div class="reg-step-title">車輛資訊</div>
+      <div class="reg-step-sub">填寫車型資訊以獲得精準的充電估算</div>
+      <label class="form-label">車輛品牌</label>
+      <div class="form-mb"><select class="sel" id="reg-brand" onchange="onBrandChange()"><option value="">請選擇品牌</option></select></div>
+      <label class="form-label">車款型號</label>
+      <div class="form-mb"><select class="sel" id="reg-model" onchange="onModelChange()"><option value="">請先選擇品牌</option></select></div>
+      <div class="inp-row-2">
+        <div>
+          <label class="form-label">電池容量 (kWh)</label>
+          <input class="inp" id="reg-battery" type="number" placeholder="例：75" min="10" max="200"/>
+        </div>
+        <div>
+          <label class="form-label">充電槍類型</label>
+          <select class="sel" id="reg-connector">
+            <option value="CCS2">CCS2（直流快充）</option>
+            <option value="CHAdeMO">CHAdeMO</option>
+            <option value="Type2">Type 2（交流）</option>
+          </select>
+        </div>
+      </div>
+      <div style="background:#f3fdf5;border-radius:10px;padding:12px 14px;margin-top:4px;font-size:12px;color:#2e7d32">
+        <span class="material-icons" style="font-size:15px;vertical-align:middle;margin-right:4px">info</span>
+        選擇車款後系統將自動填入電池容量與充電槍類型，可手動修改。
+      </div>
+    </div>
+
+    <!-- ── Step 3: Region & Preferences ── -->
+    <div id="reg-step-3" style="display:none">
+      <div class="reg-step-title">地區與偏好設定</div>
+      <div class="reg-step-sub">協助 AI 推薦最適合您的充電站</div>
+      <label class="form-label">所在縣市</label>
+      <div class="form-mb">
+        <select class="sel" id="reg-region">
+          <option value="">請選擇縣市</option>
+          <option>台北市</option><option>新北市</option><option>桃園市</option>
+          <option>新竹市</option><option>新竹縣</option><option>苗栗縣</option>
+          <option>台中市</option><option>彰化縣</option><option>南投縣</option>
+          <option>雲林縣</option><option>嘉義市</option><option>嘉義縣</option>
+          <option>台南市</option><option>高雄市</option><option>屏東縣</option>
+          <option>宜蘭縣</option><option>花蓮縣</option><option>台東縣</option>
+          <option>澎湖縣</option><option>金門縣</option><option>連江縣</option>
+        </select>
+      </div>
+      <label class="form-label">習慣充電時段（可複選）</label>
+      <div class="time-pref-grid" id="time-pref-grid">
+        <div class="time-chip" onclick="toggleTimeChip(this)" data-val="深夜(00-06)">深夜 00–06</div>
+        <div class="time-chip" onclick="toggleTimeChip(this)" data-val="清晨(06-09)">清晨 06–09</div>
+        <div class="time-chip selected" onclick="toggleTimeChip(this)" data-val="早上(09-12)">早上 09–12</div>
+        <div class="time-chip" onclick="toggleTimeChip(this)" data-val="下午(12-18)">下午 12–18</div>
+        <div class="time-chip selected" onclick="toggleTimeChip(this)" data-val="晚上(18-22)">晚上 18–22</div>
+        <div class="time-chip" onclick="toggleTimeChip(this)" data-val="不限時段">不限時段</div>
+      </div>
+      <br/>
+      <label class="form-label">通知偏好</label>
+      <div style="margin-top:6px">
+        <div class="notif-row">
+          <div><div class="notif-label">充電完成通知</div><div class="notif-sub">電量達目標時推播提醒</div></div>
+          <input type="checkbox" class="reg-check" id="pref-notif-charge" checked/>
+        </div>
+        <div class="notif-row">
+          <div><div class="notif-label">排隊預估推播</div><div class="notif-sub">附近站點即將可用時通知</div></div>
+          <input type="checkbox" class="reg-check" id="pref-notif-queue" checked/>
+        </div>
+        <div class="notif-row">
+          <div><div class="notif-label">AI 優惠廣告</div><div class="notif-sub">充電中推薦附近商家優惠</div></div>
+          <input type="checkbox" class="reg-check" id="pref-notif-ad"/>
+        </div>
+        <div class="notif-row">
+          <div><div class="notif-label">匿名資料貢獻</div><div class="notif-sub">協助 AI 優化充電預測（匿名）</div></div>
+          <input type="checkbox" class="reg-check" id="pref-data-share" checked/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation buttons -->
+    <div class="reg-nav">
+      <button class="btn" id="reg-back-btn" style="display:none;background:#f5f5f5;color:#424242" onclick="regPrev()">
+        <span class="material-icons" style="vertical-align:middle;font-size:18px">arrow_back</span> 上一步
+      </button>
+      <button class="btn btn-primary" id="reg-next-btn" onclick="regNext()">下一步 <span class="material-icons" style="vertical-align:middle;font-size:18px">arrow_forward</span></button>
+    </div>
+    <div class="login-link">已有帳戶？<a onclick="showLoginFromReg()">立即登入</a></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ APP ═══════════════════════════════ -->
+<div id="app">
+  <div class="app-layout">
+
+    <!-- Sidebar -->
+    <nav id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon"><span class="material-icons">ev_station</span></div>
+        <div class="sidebar-logo-text">EV 充電平台<small>智能充電管理系統</small></div>
+      </div>
+      <div class="nav-section">主要功能</div>
+      <div class="nav-item active" onclick="navigate('map',this)">
+        <span class="material-icons">map</span>充電地圖
+      </div>
+      <div class="nav-item" onclick="navigate('history',this)">
+        <span class="material-icons">receipt_long</span>付款記錄
+      </div>
+      <div class="nav-section">帳號</div>
+      <div class="nav-item" onclick="navigate('profile',this)">
+        <span class="material-icons">person</span>個人設定
+      </div>
+      <div class="sidebar-bottom">
+        <div class="user-chip">
+          <div class="avatar" id="sidebar-avatar">王</div>
+          <div class="user-info">
+            <div class="user-name" id="sidebar-name">王小明</div>
+            <div class="user-car" id="sidebar-car">Tesla Model 3 · CCS2</div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main -->
+    <div id="main">
+      <div id="topbar">
+        <span class="topbar-title" id="topbar-title">充電地圖</span>
+        <div class="topbar-search">
+          <span class="material-icons">search</span>
+          <input type="text" id="global-search" placeholder="搜尋充電站..." oninput="filterStations()"/>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn notif-dot" id="notif-btn" title="通知" onclick="toggleNotifPanel()">
+            <span class="material-icons">notifications</span>
+          </button>
+          <button class="icon-btn" title="設定" onclick="navigate('profile',null)">
+            <span class="material-icons">settings</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── MAP PAGE ── -->
+      <div id="page-map" class="page active">
+        <div id="station-list-panel">
+          <div class="filter-bar">
+            <div class="chip active" onclick="setFilter(this,'all')">全部</div>
+            <div class="chip" onclick="setFilter(this,'available')">可用中</div>
+            <div class="chip" onclick="setFilter(this,'7kw')" >7 kW</div>
+            <div class="chip" onclick="setFilter(this,'11kw')">11 kW</div>
+            <div class="chip" onclick="setFilter(this,'22kw')">22 kW</div>
+            <div class="chip" onclick="setFilter(this,'150kw')">150 kW</div>
+          </div>
+          <div class="station-count" id="station-count">顯示 31 個充電站</div>
+          <div id="station-list"></div>
+        </div>
+        <div id="map-container"><div id="map"></div></div>
+      </div>
+
+      <!-- ── DETAIL PAGE ── -->
+      <div id="page-detail" class="page">
+        <div class="detail-layout">
+          <div class="detail-main">
+            <div class="back-btn" onclick="navigate('map',null);document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.querySelector('.nav-item').classList.add('active')">
+              <span class="material-icons">arrow_back</span>返回地圖
+            </div>
+            <div class="detail-station-name" id="detail-name">-</div>
+            <div class="detail-station-sub" id="detail-sub">-</div>
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-box-val" id="d-available" style="color:var(--green)">-</div>
+                <div class="stat-box-label">可用樁數</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-box-val" id="d-power" style="color:var(--blue)">-</div>
+                <div class="stat-box-label">充電功率</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-box-val" id="d-price" style="color:#f9a825">-</div>
+                <div class="stat-box-label">費率</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-box-val" id="d-wait" style="color:var(--orange)">-</div>
+                <div class="stat-box-label">等待時間</div>
+              </div>
+            </div>
+
+            <!-- Queue Chart -->
+            <div class="section-title"><span class="material-icons">query_stats</span>AI 排隊預估（未來 60 分鐘）</div>
+            <div class="queue-chart">
+              <div class="chart-bars" id="queue-chart-bars"></div>
+              <div class="chart-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>無等待</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>中等</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>壅塞</div>
+              </div>
+            </div>
+
+            <!-- SOC Estimator -->
+            <div class="section-title"><span class="material-icons">battery_charging_full</span>充電時間估算</div>
+            <div class="soc-estimator">
+              <div class="soc-row">
+                <div class="soc-label-row">
+                  <span class="soc-label">目前電量</span>
+                  <span class="soc-val" id="current-soc-val" style="color:var(--red)">25%</span>
+                </div>
+                <input type="range" id="current-soc" min="0" max="75" value="25" oninput="updateEstimate()"/>
+              </div>
+              <div class="soc-row">
+                <div class="soc-label-row">
+                  <span class="soc-label">目標電量</span>
+                  <span class="soc-val" id="target-soc-val" style="color:var(--green)">80%</span>
+                </div>
+                <input type="range" id="target-soc" min="30" max="100" value="80" oninput="updateEstimate()"/>
+              </div>
+              <div class="battery-vis">
+                <div class="battery-target" id="battery-target" style="background:rgba(0,200,83,.25);width:80%"></div>
+                <div class="battery-current" id="battery-current" style="background:var(--red);width:25%"></div>
+              </div>
+            </div>
+            <div class="estimate-result">
+              <div class="estimate-grid">
+                <div><div class="est-val" id="est-time" style="color:var(--green)">-</div><div class="est-label">充電時間</div></div>
+                <div><div class="est-val" id="est-cost" style="color:#f9a825">-</div><div class="est-label">預估費用</div></div>
+                <div><div class="est-val" id="est-kwh" style="color:var(--blue)">-</div><div class="est-label">充電電量</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detail Sidebar -->
+          <div class="detail-sidebar">
+            <div class="section-title" style="margin-bottom:20px"><span class="material-icons">info</span>站點資訊</div>
+            <div style="margin-bottom:16px">
+              <div style="font-size:12px;color:#9e9e9e;margin-bottom:4px">地址</div>
+              <div style="font-size:14px;font-weight:600" id="d-address">-</div>
+            </div>
+            <div style="margin-bottom:16px">
+              <div style="font-size:12px;color:#9e9e9e;margin-bottom:4px">業者</div>
+              <div style="font-size:14px;font-weight:600" id="d-operator">-</div>
+            </div>
+            <div style="margin-bottom:16px">
+              <div style="font-size:12px;color:#9e9e9e;margin-bottom:4px">充電槍類型</div>
+              <div class="amenity-list" id="d-connectors"></div>
+            </div>
+            <div style="margin-bottom:20px">
+              <div style="font-size:12px;color:#9e9e9e;margin-bottom:4px">設施</div>
+              <div class="amenity-list" id="d-amenities"></div>
+            </div>
+            <hr style="border:none;border-top:1px solid #f0f0f0;margin-bottom:20px"/>
+            <button class="action-btn action-primary" id="charge-btn" onclick="goToPayment()">
+              <span class="material-icons">power</span>開始充電並付款
+            </button>
+            <button class="action-btn action-secondary" onclick="openNavigation()">
+              <span class="material-icons">navigation</span>Google Maps 導航
+            </button>
+            <div style="font-size:11px;color:#9e9e9e;text-align:center;margin-top:4px">
+              最後更新：剛才
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAYMENT PAGE ── -->
+      <div id="page-payment" class="page">
+        <div class="payment-wrap">
+          <div class="card">
+            <div class="card-title"><span class="material-icons" style="color:var(--green)">receipt</span>訂單明細</div>
+            <div class="order-row"><span class="label">充電站</span><span id="pay-station">-</span></div>
+            <div class="order-row"><span class="label">業者</span><span id="pay-op">-</span></div>
+            <div class="order-row"><span class="label">充電時間</span><span id="pay-time">-</span></div>
+            <div class="order-row"><span class="label">充電電量</span><span id="pay-kwh">-</span></div>
+            <div class="order-row"><span class="label">費率</span><span id="pay-rate">-</span></div>
+            <div class="order-row"><span class="label">預估費用</span><span id="pay-total">-</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="material-icons" style="color:var(--green)">payment</span>選擇付款方式</div>
+            <div class="pay-method selected" onclick="selectPayMethod(this)">
+              <div class="pay-icon" style="background:#e8f5e9"><span class="material-icons" style="color:#00B900">chat</span></div>
+              <div><div class="pay-name">LINE Pay</div><div class="pay-sub">快速一鍵付款</div></div>
+              <span class="material-icons pay-check">check_circle</span>
+            </div>
+            <div class="pay-method" onclick="selectPayMethod(this)">
+              <div class="pay-icon" style="background:#f5f5f5"><span class="material-icons" style="color:#212121">apple</span></div>
+              <div><div class="pay-name">Apple Pay</div><div class="pay-sub">Touch ID / Face ID</div></div>
+              <span class="material-icons pay-check">check_circle</span>
+            </div>
+            <div class="pay-method" onclick="selectPayMethod(this)">
+              <div class="pay-icon" style="background:#e3f2fd"><span class="material-icons" style="color:var(--blue)">credit_card</span></div>
+              <div><div class="pay-name">信用卡</div><div class="pay-sub">VISA / Mastercard / JCB</div></div>
+              <span class="material-icons pay-check">check_circle</span>
+            </div>
+            <button class="pay-btn" id="pay-btn" onclick="confirmPayment()">
+              <span class="material-icons">bolt</span>
+              <span id="pay-btn-text">確認付款</span>
+            </button>
+            <div class="pay-note">付款後即啟動充電，系統自動結算實際用電量</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── MONITOR PAGE ── -->
+      <div id="page-monitor" class="page">
+        <div class="monitor-wrap">
+          <div class="monitor-ring-wrap">
+            <svg width="200" height="200" class="ring-svg">
+              <circle class="ring-track" cx="100" cy="100" r="80"/>
+              <circle class="ring-progress" id="ring-progress" cx="100" cy="100" r="80"
+                stroke="var(--green)" stroke-dasharray="502.65" stroke-dashoffset="376.99"/>
+              <text class="ring-text-soc" id="ring-soc-text" x="100" y="100" dy="8">25%</text>
+              <text class="ring-text-label" x="100" y="122">充電中</text>
+            </svg>
+            <div style="text-align:center">
+              <div style="font-size:13px;color:#9e9e9e">目標電量</div>
+              <div style="font-size:22px;font-weight:800;color:var(--green)" id="ring-target">80%</div>
+            </div>
+          </div>
+          <div class="monitor-stats">
+            <div class="monitor-stat">
+              <span class="material-icons" style="color:var(--blue)">bolt</span>
+              <div class="monitor-stat-val" id="m-kwh" style="color:var(--blue)">0.0 kWh</div>
+              <div class="monitor-stat-label">充電電量</div>
+            </div>
+            <div class="monitor-stat">
+              <span class="material-icons" style="color:#f9a825">attach_money</span>
+              <div class="monitor-stat-val" id="m-cost" style="color:#f9a825">NT$0</div>
+              <div class="monitor-stat-label">目前費用</div>
+            </div>
+            <div class="monitor-stat">
+              <span class="material-icons" style="color:var(--green)">timer</span>
+              <div class="monitor-stat-val" id="m-elapsed" style="color:var(--green)">0:00</div>
+              <div class="monitor-stat-label">已充時間</div>
+            </div>
+            <div class="monitor-stat">
+              <span class="material-icons" style="color:var(--orange)">schedule</span>
+              <div class="monitor-stat-val" id="m-remain" style="color:var(--orange)">-</div>
+              <div class="monitor-stat-label">預計剩餘</div>
+            </div>
+            <div class="monitor-stat">
+              <span class="material-icons" style="color:var(--blue)">speed</span>
+              <div class="monitor-stat-val" id="m-power" style="color:var(--blue)">-</div>
+              <div class="monitor-stat-label">充電功率</div>
+            </div>
+            <div class="monitor-stat">
+              <span class="material-icons" style="color:#9e9e9e">ev_station</span>
+              <div class="monitor-stat-val" id="m-station" style="color:#616161;font-size:12px">-</div>
+              <div class="monitor-stat-label">充電站</div>
+            </div>
+            <div class="monitor-status charging" id="monitor-status">
+              <span class="material-icons">electric_bolt</span>
+              <span id="monitor-status-text">正在充電中...</span>
+            </div>
+            <button class="stop-btn" id="stop-btn" onclick="showStopModal()">
+              <span class="material-icons">stop_circle</span>停止充電
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── HISTORY PAGE ── -->
+      <div id="page-history" class="page" style="padding:24px">
+        <div class="history-header">
+          <div class="summary-card"><div class="summary-card-val" id="hist-count">0 次</div><div class="summary-card-label">本月充電次數</div></div>
+          <div class="summary-card"><div class="summary-card-val" id="hist-kwh">0 kWh</div><div class="summary-card-label">本月充電電量</div></div>
+          <div class="summary-card"><div class="summary-card-val" id="hist-cost">NT$0</div><div class="summary-card-label">本月費用</div></div>
+        </div>
+        <div class="history-table">
+          <div class="table-header">
+            <div>充電站</div><div>日期</div><div>電量</div><div>時間</div><div>SOC</div><div>費用</div>
+          </div>
+          <div id="history-rows"></div>
+        </div>
+      </div>
+
+      <!-- ── PROFILE PAGE ── -->
+      <div id="page-profile" class="page" style="padding:24px">
+        <div class="profile-layout">
+          <div>
+            <div class="profile-card">
+              <div class="profile-avatar" id="profile-avatar">王</div>
+              <div class="profile-name" id="profile-name">王小明</div>
+              <div class="profile-sub" id="profile-sub">0912-345-678</div>
+              <div class="profile-badges">
+                <span class="badge badge-green">EV 車主</span>
+                <span class="badge badge-blue" id="profile-region-badge" style="display:none"></span>
+              </div>
+            </div>
+            <div class="profile-card">
+              <div class="profile-section-title">車輛資訊</div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">車款</div>
+                  <div class="setting-sub" id="profile-car-model">Tesla Model 3 Long Range</div>
+                </div>
+                <span class="material-icons" style="color:#9e9e9e">electric_car</span>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">電池容量</div>
+                  <div class="setting-sub" id="profile-battery">75 kWh</div>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">充電槍類型</div>
+                  <div class="setting-sub" id="profile-connector">CCS2</div>
+                </div>
+              </div>
+              <div class="setting-row" id="profile-region-row" style="display:none">
+                <div class="setting-info">
+                  <div class="setting-label">所在地區</div>
+                  <div class="setting-sub" id="profile-region-val">—</div>
+                </div>
+                <span class="material-icons" style="color:#9e9e9e">location_on</span>
+              </div>
+              <div class="setting-row" id="profile-charge-pref-row" style="display:none">
+                <div class="setting-info">
+                  <div class="setting-label">習慣充電時段</div>
+                  <div class="setting-sub" id="profile-charge-pref-val">—</div>
+                </div>
+                <span class="material-icons" style="color:#9e9e9e">schedule</span>
+              </div>
+            </div>
+            <button class="logout-btn" onclick="doLogout()">
+              <span class="material-icons">logout</span>登出
+            </button>
+          </div>
+          <div>
+            <div class="profile-card">
+              <div class="profile-section-title">通知設定</div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">充電完成通知</div>
+                  <div class="setting-sub">電量達目標時推播</div>
+                </div>
+                <label class="toggle"><input type="checkbox" checked onchange=""/><span class="toggle-slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">AI 廣告推播</div>
+                  <div class="setting-sub">充電中推薦附近商家優惠</div>
+                </div>
+                <label class="toggle"><input type="checkbox" checked onchange=""/><span class="toggle-slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">斷電/故障通知</div>
+                  <div class="setting-sub">站點異常即時警報</div>
+                </div>
+                <label class="toggle"><input type="checkbox" checked onchange=""/><span class="toggle-slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">排隊預估推播</div>
+                  <div class="setting-sub">附近站點即將可用時通知</div>
+                </div>
+                <label class="toggle"><input type="checkbox" onchange=""/><span class="toggle-slider"></span></label>
+              </div>
+            </div>
+            <div class="profile-card">
+              <div class="profile-section-title">隱私與資安</div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">匿名資料分享</div>
+                  <div class="setting-sub">位置/SOC 數據協助 AI 優化（匿名）</div>
+                </div>
+                <label class="toggle"><input type="checkbox" checked onchange=""/><span class="toggle-slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">登入記錄</div>
+                  <div class="setting-sub">最後登入：2026/03/10 09:32</div>
+                </div>
+                <span class="material-icons" style="color:#9e9e9e">history</span>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">TLS 1.3 加密連線</div>
+                  <div class="setting-sub">資料傳輸全程加密保護</div>
+                </div>
+                <span class="material-icons" style="color:var(--green)">verified_user</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- end #main -->
+  </div>
+</div>
+
+<!-- ── Add / Edit Station Modal ── -->
+<div class="modal-overlay" id="station-modal">
+  <div class="modal modal-lg">
+    <div class="modal-title" id="station-modal-title">新增充電站</div>
+    <div class="modal-form-grid">
+      <div class="form-group modal-form-full">
+        <label>站點名稱 *</label>
+        <input class="inp" id="sm-name" placeholder="例：台電北門充電站"/>
+      </div>
+      <div class="form-group">
+        <label>業者名稱 *</label>
+        <input class="inp" id="sm-operator" placeholder="例：台灣電力"/>
+      </div>
+      <div class="form-group">
+        <label>充電功率 (kW) *</label>
+        <select class="sel" id="sm-power">
+          <option value="7">7 kW（慢充）</option>
+          <option value="11">11 kW（慢充）</option>
+          <option value="22" selected>22 kW（一般快充）</option>
+          <option value="50">50 kW（快充）</option>
+          <option value="100">100 kW（超快充）</option>
+          <option value="150">150 kW（超充）</option>
+          <option value="250">250 kW（V3 超充）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>充電樁總數 *</label>
+        <input class="inp" id="sm-total" type="number" min="1" max="50" placeholder="例：6"/>
+      </div>
+      <div class="form-group">
+        <label>可用樁數 *</label>
+        <input class="inp" id="sm-available" type="number" min="0" max="50" placeholder="例：4"/>
+      </div>
+      <div class="form-group">
+        <label>費率 (NT$/度) *</label>
+        <input class="inp" id="sm-price" type="number" min="1" step="0.1" placeholder="例：3.5"/>
+      </div>
+      <div class="form-group">
+        <label>緯度 *</label>
+        <input class="inp" id="sm-lat" type="number" step="0.0001" placeholder="例：25.0490"/>
+      </div>
+      <div class="form-group">
+        <label>經度 *</label>
+        <input class="inp" id="sm-lng" type="number" step="0.0001" placeholder="例：121.5140"/>
+      </div>
+      <div class="form-group modal-form-full">
+        <label>地址 *</label>
+        <input class="inp" id="sm-address" placeholder="例：台北市中正區北門路一段 1 號"/>
+      </div>
+      <div class="form-group">
+        <label>充電槍類型（逗號分隔）</label>
+        <input class="inp" id="sm-connectors" placeholder="例：CCS2, Type 2"/>
+      </div>
+      <div class="form-group">
+        <label>設施（逗號分隔）</label>
+        <input class="inp" id="sm-amenities" placeholder="例：停車場, 廁所"/>
+      </div>
+      <div class="form-group">
+        <label>站點狀態</label>
+        <select class="sel" id="sm-status">
+          <option value="available">可用</option>
+          <option value="busy">忙碌</option>
+          <option value="offline">離線</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-cancel" onclick="closeModal('station-modal')">取消</button>
+      <button class="modal-btn modal-confirm-green" onclick="saveStation()">儲存</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── Charging Status Bar ── -->
+<div id="charging-bar">
+  <div class="cb-pulse"></div>
+  <span style="color:rgba(255,255,255,.7);font-size:11px;font-weight:700;flex-shrink:0">充電中</span>
+  <div class="cb-station" id="cb-station">—</div>
+  <div class="cb-divider"></div>
+  <div class="cb-soc-wrap">
+    <div class="cb-soc-track"><div class="cb-soc-fill" id="cb-soc-fill" style="width:0%"></div></div>
+    <span class="cb-soc-text" id="cb-soc-text">0%</span>
+  </div>
+  <div class="cb-divider"></div>
+  <div class="cb-stat">
+    <div class="cb-stat-val" id="cb-remain">--:--</div>
+    <div class="cb-stat-label">剩餘時間</div>
+  </div>
+  <div class="cb-divider"></div>
+  <div class="cb-stat">
+    <div class="cb-stat-val" id="cb-cost">NT$0</div>
+    <div class="cb-stat-label">目前費用</div>
+  </div>
+  <div class="cb-divider"></div>
+  <div class="cb-stat">
+    <div class="cb-stat-val" id="cb-kwh">0 kWh</div>
+    <div class="cb-stat-label">充電電量</div>
+  </div>
+  <button class="cb-go-btn" onclick="navigate('monitor',null);document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'))">
+    <span class="material-icons">electric_bolt</span>返回監控
+  </button>
+</div>
+
+<!-- ── Notification Panel ── -->
+<div id="notif-panel">
+  <div class="notif-panel-header">
+    <span class="notif-panel-title">通知 <span id="notif-count-badge" style="background:var(--red);color:#fff;font-size:10px;padding:1px 7px;border-radius:10px;font-weight:700;margin-left:4px">3</span></span>
+    <button class="notif-mark-all" onclick="markAllRead()">全部標為已讀</button>
+  </div>
+  <div class="notif-list" id="notif-list"></div>
+</div>
+
+<!-- Stop Confirm Modal -->
+<div class="modal-overlay" id="stop-modal">
+  <div class="modal">
+    <div class="modal-title">確認停止充電？</div>
+    <div class="modal-body">將按實際用電量結算費用，目前已充電量將保留。</div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-cancel" onclick="closeModal('stop-modal')">繼續充電</button>
+      <button class="modal-btn modal-confirm" onclick="stopCharging()">停止充電</button>
+    </div>
+  </div>
+</div>
+
+<!-- Offer Detail Modal -->
+<div id="offer-modal">
+  <div class="offer-sheet">
+    <div class="offer-sheet-hero">
+      <div class="offer-sheet-icon" id="om-icon"></div>
+      <div class="offer-sheet-brand" id="om-brand"></div>
+      <div class="offer-sheet-meta"><span class="material-icons" style="font-size:14px">place</span><span id="om-meta"></span></div>
+      <button class="offer-sheet-close" onclick="closeOfferModal()"><span class="material-icons">close</span></button>
+    </div>
+    <div class="offer-sheet-body">
+      <div class="offer-detail-text" id="om-offer"></div>
+      <div class="offer-tags" id="om-tags"></div>
+      <div class="offer-ai-note">
+        <span class="material-icons">smart_toy</span>
+        <span id="om-ai-note">AI 根據您的充電時間與充電站位置，為您推薦此優惠。</span>
+      </div>
+    </div>
+    <button class="offer-claim-btn" id="om-claim-btn" onclick="doClaimOffer()">
+      <span class="material-icons">redeem</span>立即領取優惠
+    </button>
+  </div>
+</div>
+
+<!-- Ad Push Card -->
+<div id="ad-card">
+  <div class="ad-progress"><div class="ad-progress-fill" id="ad-progress-fill" style="width:100%"></div></div>
+  <div class="ad-header">
+    <div class="ad-merchant-icon" id="ad-icon"></div>
+    <div class="ad-merchant-info">
+      <div class="ad-merchant-name" id="ad-name"></div>
+      <div class="ad-merchant-meta" id="ad-meta"></div>
+    </div>
+    <button class="ad-close-btn" onclick="dismissAd()"><span class="material-icons">close</span></button>
+  </div>
+  <div class="ad-body">
+    <div class="ad-offer-text" id="ad-offer"></div>
+    <div class="ad-tags" id="ad-tags"></div>
+  </div>
+  <div class="ad-footer">
+    <div class="ad-label"><span class="material-icons">smart_toy</span>AI 個人化推薦</div>
+    <button class="ad-cta" id="ad-cta-btn" onclick="claimAdOffer()">查看優惠</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ═══════════════════════════════ DATA ═══════════════════════════════
+const STATIONS=[
+  // ── 台北市 ──
+  {id:'1',name:'台電北門充電站',operator:'台灣電力',lat:25.0490,lng:121.5140,
+   address:'台北市中正區北門路一段 1 號',total:6,available:3,wait:0,power:22,price:3.5,dist:0.4,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['停車場','廁所','便利商店']},
+  {id:'2',name:'U-POWER 西門站',operator:'U-POWER',lat:25.0420,lng:121.5000,
+   address:'台北市萬華區西門町成都路 108 號',total:6,available:3,wait:5,power:11,price:4.2,dist:1.1,
+   status:'available',connectors:['CCS2'],amenities:['停車場','餐廳']},
+  {id:'3',name:'全家便利超充站',operator:'全家 FamilyMart',lat:25.0300,lng:121.5680,
+   address:'台北市信義區信義路五段 7 號',total:8,available:0,wait:28,power:22,price:3.8,dist:2.3,
+   status:'busy',connectors:['CCS2','CHAdeMO'],amenities:['便利商店','Wi-Fi']},
+  {id:'4',name:'TESLA 超充 101',operator:'Tesla',lat:25.0336,lng:121.5614,
+   address:'台北市信義區市府路 45 號 B1',total:12,available:7,wait:0,power:150,price:7.0,dist:2.7,
+   status:'available',connectors:['Tesla CCS2'],amenities:['停車場','購物中心','餐廳','廁所']},
+  {id:'5',name:'eTreego 南港站',operator:'eTreego',lat:25.0530,lng:121.6070,
+   address:'台北市南港區研究院路二段 221 號',total:4,available:2,wait:5,power:22,price:3.6,dist:3.5,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['停車場']},
+  {id:'6',name:'中山PLAZA充電站',operator:'U-POWER',lat:25.0639,lng:121.5248,
+   address:'台北市中山區南京東路二段 1 號',total:6,available:4,wait:0,power:22,price:4.0,dist:1.8,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['停車場','咖啡廳','Wi-Fi']},
+  {id:'7',name:'大安森林公園站',operator:'台灣電力',lat:25.0296,lng:121.5350,
+   address:'台北市大安區新生南路二段 1 號',total:4,available:0,wait:20,power:11,price:3.5,dist:2.6,
+   status:'busy',connectors:['CCS2'],amenities:['公園','停車場']},
+  {id:'8',name:'TESLA 超充內湖站',operator:'Tesla',lat:25.0794,lng:121.5670,
+   address:'台北市內湖區瑞光路 513 號',total:16,available:10,wait:0,power:250,price:7.5,dist:4.2,
+   status:'available',connectors:['Tesla CCS2'],amenities:['停車場','科技園區','餐廳']},
+  {id:'9',name:'士林夜市充電站',operator:'eTreego',lat:25.0878,lng:121.5241,
+   address:'台北市士林區大東路 101 號',total:4,available:2,wait:8,power:22,price:3.8,dist:3.9,
+   status:'available',connectors:['CCS2','CHAdeMO'],amenities:['夜市','停車場','廁所']},
+  {id:'10',name:'松山機場快充站',operator:'台灣電力',lat:25.0638,lng:121.5516,
+   address:'台北市松山區敦化北路 340 號',total:8,available:5,wait:0,power:50,price:5.0,dist:3.1,
+   status:'available',connectors:['CCS2','CHAdeMO'],amenities:['停車場','咖啡廳','廁所']},
+  {id:'11',name:'木柵動物園站',operator:'U-POWER',lat:24.9984,lng:121.5806,
+   address:'台北市文山區新光路二段 30 號',total:4,available:3,wait:0,power:22,price:3.9,dist:6.5,
+   status:'available',connectors:['CCS2'],amenities:['停車場','景區','餐廳']},
+  {id:'12',name:'天母購物中心站',operator:'eTreego',lat:25.1012,lng:121.5258,
+   address:'台北市士林區中山北路七段 50 號',total:8,available:3,wait:5,power:22,price:4.1,dist:5.7,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['購物中心','停車場','餐廳','Wi-Fi']},
+
+  // ── 新北市 ──
+  {id:'13',name:'板橋車站充電站',operator:'台灣電力',lat:24.9979,lng:121.4601,
+   address:'新北市板橋區縣民大道二段 7 號',total:8,available:4,wait:5,power:22,price:3.5,dist:8.3,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['火車站','購物中心','停車場']},
+  {id:'14',name:'新店裕隆城站',operator:'U-POWER',lat:24.9671,lng:121.5396,
+   address:'新北市新店區北新路三段 200 號',total:10,available:6,wait:0,power:50,price:4.5,dist:7.8,
+   status:'available',connectors:['CCS2','Tesla CCS2'],amenities:['購物中心','停車場','餐廳','廁所']},
+  {id:'15',name:'淡水老街充電站',operator:'eTreego',lat:25.1703,lng:121.4408,
+   address:'新北市淡水區中正路 1 號',total:4,available:2,wait:10,power:11,price:3.8,dist:15.2,
+   status:'available',connectors:['CCS2'],amenities:['景區','停車場','餐廳']},
+  {id:'16',name:'三重重新路站',operator:'台灣電力',lat:25.0618,lng:121.4898,
+   address:'新北市三重區重新路五段 609 號',total:6,available:0,wait:35,power:22,price:3.5,dist:5.4,
+   status:'busy',connectors:['CCS2','CHAdeMO'],amenities:['停車場','便利商店']},
+  {id:'17',name:'新莊 IKEA 超充',operator:'Tesla',lat:25.0500,lng:121.4451,
+   address:'新北市新莊區新北大道七段 360 號',total:14,available:9,wait:0,power:150,price:7.0,dist:9.6,
+   status:'available',connectors:['Tesla CCS2'],amenities:['IKEA','停車場','餐廳','廁所']},
+  {id:'18',name:'汐止新台五路站',operator:'U-POWER',lat:25.0686,lng:121.6629,
+   address:'新北市汐止區新台五路一段 88 號',total:4,available:3,wait:0,power:22,price:4.0,dist:11.2,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['停車場','辦公區']},
+
+  // ── 桃園市 ──
+  {id:'19',name:'桃園國際機場站',operator:'台灣電力',lat:25.0797,lng:121.2326,
+   address:'桃園市大園區航站南路 9 號',total:12,available:8,wait:0,power:50,price:4.8,dist:28.5,
+   status:'available',connectors:['CCS2','CHAdeMO','Type 2'],amenities:['機場','停車場','餐廳','廁所','Wi-Fi']},
+  {id:'20',name:'中壢 SOGO 充電站',operator:'eTreego',lat:24.9551,lng:121.2256,
+   address:'桃園市中壢區元化路 357 號',total:6,available:4,wait:0,power:22,price:3.7,dist:32.1,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['百貨公司','停車場','餐廳']},
+  {id:'21',name:'桃園高鐵站快充',operator:'U-POWER',lat:24.9779,lng:121.2244,
+   address:'桃園市中壢區高鐵北路一段 6 號',total:10,available:4,wait:5,power:100,price:6.0,dist:30.8,
+   status:'available',connectors:['CCS2','Tesla CCS2'],amenities:['高鐵站','停車場','便利商店']},
+
+  // ── 台中市 ──
+  {id:'22',name:'台中台灣大道站',operator:'台灣電力',lat:24.1633,lng:120.6478,
+   address:'台中市西屯區台灣大道三段 251 號',total:8,available:5,wait:0,power:22,price:3.5,dist:0.0,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['停車場','百貨公司']},
+  {id:'23',name:'TESLA 超充台中站',operator:'Tesla',lat:24.1474,lng:120.6740,
+   address:'台中市南屯區公益路二段 38 號',total:20,available:14,wait:0,power:250,price:7.5,dist:0.0,
+   status:'available',connectors:['Tesla CCS2'],amenities:['停車場','餐廳','廁所']},
+  {id:'24',name:'逢甲夜市充電站',operator:'eTreego',lat:24.1799,lng:120.6424,
+   address:'台中市西屯區福星路 360 號',total:6,available:0,wait:40,power:22,price:4.0,dist:0.0,
+   status:'busy',connectors:['CCS2'],amenities:['夜市','停車場','餐廳']},
+
+  // ── 台南市 ──
+  {id:'25',name:'台南高鐵站充電站',operator:'台灣電力',lat:22.9995,lng:120.2592,
+   address:'台南市歸仁區高鐵路二段 298 號',total:8,available:6,wait:0,power:50,price:4.5,dist:0.0,
+   status:'available',connectors:['CCS2','CHAdeMO'],amenities:['高鐵站','停車場','便利商店']},
+  {id:'26',name:'台南安平港站',operator:'U-POWER',lat:22.9900,lng:120.1620,
+   address:'台南市安平區安億路 888 號',total:4,available:3,wait:0,power:22,price:3.8,dist:0.0,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['景區','停車場','餐廳']},
+
+  // ── 高雄市 ──
+  {id:'27',name:'高雄漢神巨蛋站',operator:'台灣電力',lat:22.6891,lng:120.3029,
+   address:'高雄市左營區博愛二路 777 號',total:10,available:7,wait:0,power:50,price:4.5,dist:0.0,
+   status:'available',connectors:['CCS2','Tesla CCS2'],amenities:['購物中心','停車場','餐廳','廁所']},
+  {id:'28',name:'TESLA 超充高雄站',operator:'Tesla',lat:22.6138,lng:120.3128,
+   address:'高雄市苓雅區四維三路 8 號',total:16,available:11,wait:0,power:250,price:7.5,dist:0.0,
+   status:'available',connectors:['Tesla CCS2'],amenities:['停車場','購物中心','餐廳']},
+  {id:'29',name:'高雄小港機場站',operator:'eTreego',lat:22.5770,lng:120.3493,
+   address:'高雄市小港區中山四路 2 號',total:6,available:2,wait:10,power:22,price:3.9,dist:0.0,
+   status:'available',connectors:['CCS2','CHAdeMO'],amenities:['機場','停車場','廁所']},
+
+  // ── 新竹市 ──
+  {id:'30',name:'新竹科學園區站',operator:'U-POWER',lat:24.7876,lng:121.0163,
+   address:'新竹市東區力行二路 3 號',total:8,available:5,wait:0,power:22,price:4.0,dist:0.0,
+   status:'available',connectors:['CCS2','Type 2'],amenities:['科技園區','停車場','餐廳','Wi-Fi']},
+  {id:'31',name:'竹北高鐵站快充',operator:'Tesla',lat:24.8368,lng:121.0073,
+   address:'新竹縣竹北市高鐵七路 168 號',total:12,available:8,wait:0,power:150,price:7.0,dist:0.0,
+   status:'available',connectors:['Tesla CCS2','CCS2'],amenities:['高鐵站','停車場','便利商店']}
+];
+// 自動根據 available 同步 status（避免資料不一致）
+STATIONS.forEach(s=>{
+  if(s.status!=='offline') s.status=s.available>0?'available':'busy';
+});
+function applyInitialFaults(){
+  // 只在沒有既有故障時才設定（避免每次重整都重置）
+  if(STATIONS.some(s=>s.status==='offline')) return;
+  const faultTypes=['充電槍故障','網路連線中斷','過溫保護觸發','電源異常','軟體錯誤'];
+  const candidates=STATIONS.filter(s=>s.available>0&&s.total>=4);
+  const picks=candidates.sort(()=>Math.random()-0.5).slice(0,3);
+  picks.forEach(s=>{
+    s.status='offline';
+    s.available=0;
+    s.faultDesc=faultTypes[Math.floor(Math.random()*faultTypes.length)];
+    s.faultTime=Date.now()-Math.floor(Math.random()*3600000);
+  });
+}
+const QUEUE_DATA=[0,0,2,5,8,12,18,22,20,15,10,5];
+let map,markers={};
+let currentFilter='all';
+let selectedStation=null;
+let chargingTimer=null,elapsedSec=0;
+let currentSoc=0;
+let totalSecs=0;
+let sessionSoc=25,sessionTarget=80,sessionPrice=3.5,sessionPower=22;
+let isCharging=false;
+let chargingStationId=null;
+
+// ═══════════════════════════════ USER DATA ═══════════════════════════════
+let currentUser = {
+  name:'王小明', phone:'0912-345-678', email:'',
+  brand:'Tesla', model:'Model 3 Long Range', battery:75, connector:'CCS2',
+  region:'台北市', chargePref:['早上(09-12)','晚上(18-22)'],
+  notifCharge:true, notifQueue:true, notifAd:false, dataShare:true
+};
+
+const CAR_DATA = {
+  'Tesla':{'Model 3 標準續航':{b:60,c:'CCS2'},'Model 3 長續航':{b:75,c:'CCS2'},'Model 3 Performance':{b:75,c:'CCS2'},'Model Y 標準續航':{b:60,c:'CCS2'},'Model Y 長續航':{b:75,c:'CCS2'},'Model Y Performance':{b:75,c:'CCS2'},'Model S':{b:100,c:'CCS2'},'Model X':{b:100,c:'CCS2'}},
+  'BYD':{'Atto 3':{b:60,c:'CCS2'},'Seal':{b:82,c:'CCS2'},'Dolphin':{b:45,c:'CCS2'},'Han EV':{b:85,c:'CCS2'},'Tang EV':{b:86,c:'CCS2'}},
+  'Hyundai':{'IONIQ 5 標準':{b:58,c:'CCS2'},'IONIQ 5 長續航':{b:72,c:'CCS2'},'IONIQ 6 標準':{b:53,c:'CCS2'},'IONIQ 6 長續航':{b:77,c:'CCS2'},'Kona Electric':{b:39,c:'CCS2'}},
+  'Kia':{'EV6 標準':{b:58,c:'CCS2'},'EV6 長續航':{b:77,c:'CCS2'},'EV9':{b:99,c:'CCS2'},'Niro EV':{b:64,c:'CCS2'}},
+  'Nissan':{'Leaf 40kWh':{b:40,c:'CHAdeMO'},'Leaf e+ 62kWh':{b:62,c:'CHAdeMO'},'Ariya':{b:63,c:'CCS2'}},
+  'Toyota':{'bZ4X':{b:71,c:'CCS2'},'C-HR EV':{b:54,c:'CCS2'},'bZ3':{b:60,c:'CCS2'}},
+  'MG':{'ZS EV':{b:51,c:'CCS2'},'MG4 標準':{b:51,c:'CCS2'},'MG4 長續航':{b:64,c:'CCS2'},'Marvel R':{b:70,c:'CCS2'}},
+  'Volvo':{'C40 Recharge':{b:78,c:'CCS2'},'XC40 Recharge':{b:78,c:'CCS2'},'EX30':{b:69,c:'CCS2'},'EX90':{b:107,c:'CCS2'}},
+  'BMW':{'iX1':{b:64,c:'CCS2'},'i4 eDrive35':{b:70,c:'CCS2'},'i4 M50':{b:83,c:'CCS2'},'iX3':{b:80,c:'CCS2'},'iX':{b:111,c:'CCS2'}},
+  'Mercedes-Benz':{'EQA':{b:66,c:'CCS2'},'EQB':{b:66,c:'CCS2'},'EQC':{b:80,c:'CCS2'},'EQS':{b:108,c:'CCS2'}},
+  'Audi':{'Q4 e-tron':{b:77,c:'CCS2'},'e-tron GT':{b:93,c:'CCS2'},'Q8 e-tron':{b:95,c:'CCS2'}},
+  'Porsche':{'Taycan':{b:79,c:'CCS2'},'Taycan 4S':{b:93,c:'CCS2'},'Macan Electric':{b:100,c:'CCS2'}},
+  'Ford':{'Mustang Mach-E':{b:75,c:'CCS2'},'F-150 Lightning':{b:98,c:'CCS2'}},
+  '其他':{'自行輸入':{b:50,c:'CCS2'}},
+};
+
+function updateUserUI(){
+  const u = currentUser;
+  const initial = u.name ? u.name[0] : '?';
+  const carLabel = u.brand && u.model ? u.brand+' '+u.model : '未設定車款';
+  // Sidebar
+  const sa=document.getElementById('sidebar-avatar'); if(sa)sa.textContent=initial;
+  const sn=document.getElementById('sidebar-name'); if(sn)sn.textContent=u.name||'未命名';
+  const sc=document.getElementById('sidebar-car'); if(sc)sc.textContent=carLabel+' · '+u.connector;
+  // Profile
+  const pa=document.getElementById('profile-avatar'); if(pa)pa.textContent=initial;
+  const pn=document.getElementById('profile-name'); if(pn)pn.textContent=u.name||'未命名';
+  const ps=document.getElementById('profile-sub'); if(ps){
+    let sub=u.phone||'';
+    if(u.email)sub+=' · '+u.email;
+    ps.textContent=sub;
+  }
+  const pcm=document.getElementById('profile-car-model'); if(pcm)pcm.textContent=carLabel;
+  const pb=document.getElementById('profile-battery'); if(pb)pb.textContent=(u.battery||'—')+' kWh';
+  const pco=document.getElementById('profile-connector'); if(pco)pco.textContent=u.connector||'—';
+  if(u.region){
+    const rb=document.getElementById('profile-region-badge'); if(rb){rb.textContent='📍 '+u.region;rb.style.display='inline-flex';}
+    const rr=document.getElementById('profile-region-row'); if(rr)rr.style.display='flex';
+    const rv=document.getElementById('profile-region-val'); if(rv)rv.textContent=u.region;
+  }
+  if(u.chargePref&&u.chargePref.length){
+    const cr=document.getElementById('profile-charge-pref-row'); if(cr)cr.style.display='flex';
+    const cv=document.getElementById('profile-charge-pref-val'); if(cv)cv.textContent=u.chargePref.join('、');
+  }
+}
+
+// ═══════════════════════════════ REGISTER ═══════════════════════════════
+let regStep=1;
+function showRegister(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('register-screen').style.display='flex';
+  populateBrands();
+}
+function showLoginFromReg(){
+  document.getElementById('register-screen').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+}
+function populateBrands(){
+  const sel=document.getElementById('reg-brand');
+  sel.innerHTML='<option value="">請選擇品牌</option>';
+  Object.keys(CAR_DATA).forEach(b=>sel.innerHTML+=`<option value="${b}">${b}</option>`);
+}
+function onBrandChange(){
+  const brand=document.getElementById('reg-brand').value;
+  const modelSel=document.getElementById('reg-model');
+  modelSel.innerHTML='<option value="">請選擇車款</option>';
+  if(brand&&CAR_DATA[brand]){
+    Object.keys(CAR_DATA[brand]).forEach(m=>modelSel.innerHTML+=`<option value="${m}">${m}</option>`);
+  }
+  document.getElementById('reg-battery').value='';
+}
+function onModelChange(){
+  const brand=document.getElementById('reg-brand').value;
+  const model=document.getElementById('reg-model').value;
+  if(brand&&model&&CAR_DATA[brand]&&CAR_DATA[brand][model]){
+    const d=CAR_DATA[brand][model];
+    document.getElementById('reg-battery').value=d.b;
+    document.getElementById('reg-connector').value=d.c;
+  }
+}
+function toggleTimeChip(el){
+  if(el.dataset.val==='不限時段'){
+    document.querySelectorAll('.time-chip').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+  } else {
+    document.querySelector('[data-val="不限時段"]')&&document.querySelector('[data-val="不限時段"]').classList.remove('selected');
+    el.classList.toggle('selected');
+  }
+}
+function sendRegOtp(){
+  const ph=document.getElementById('reg-phone').value;
+  if(ph.length<10){alert('請輸入有效手機號碼');return;}
+  document.getElementById('reg-otp-section').style.display='block';
+}
+function regNext(){
+  if(regStep===1){
+    const name=document.getElementById('reg-name').value.trim();
+    const phone=document.getElementById('reg-phone').value.trim();
+    const otpEl=document.getElementById('reg-otp');
+    if(!name){alert('請輸入姓名');return;}
+    if(phone.length<10){alert('請輸入有效手機號碼');return;}
+    if(document.getElementById('reg-otp-section').style.display!=='none'){
+      if(!otpEl.value){alert('請輸入驗證碼');return;}
+      if(otpEl.value!=='123456'){alert('驗證碼錯誤，Demo 請輸入 123456');return;}
+    }
+    regStep=2; updateRegStep();
+  } else if(regStep===2){
+    const brand=document.getElementById('reg-brand').value;
+    const model=document.getElementById('reg-model').value;
+    const battery=document.getElementById('reg-battery').value;
+    if(!brand){alert('請選擇車輛品牌');return;}
+    if(!model){alert('請選擇車款型號');return;}
+    if(!battery){alert('請輸入或確認電池容量');return;}
+    regStep=3; updateRegStep();
+  } else if(regStep===3){
+    doRegister();
+  }
+}
+function regPrev(){
+  if(regStep>1){regStep--;updateRegStep();}
+}
+function updateRegStep(){
+  for(let i=1;i<=3;i++){
+    document.getElementById('reg-step-'+i).style.display=(i===regStep)?'block':'none';
+    const dot=document.getElementById('sdot-'+i);
+    const lbl=document.getElementById('slabel-'+i);
+    dot.classList.toggle('active',i===regStep);
+    dot.classList.toggle('done',i<regStep);
+    if(i<regStep)dot.innerHTML='<span class="material-icons" style="font-size:16px">check</span>';
+    else dot.textContent=i;
+    lbl.classList.toggle('active',i===regStep);
+  }
+  for(let i=1;i<=2;i++){
+    document.getElementById('sline-'+i).classList.toggle('done',i<regStep);
+  }
+  document.getElementById('reg-back-btn').style.display=regStep===1?'none':'block';
+  const nb=document.getElementById('reg-next-btn');
+  nb.innerHTML=regStep===3
+    ?'<span class="material-icons" style="vertical-align:middle;font-size:18px">check_circle</span> 完成註冊'
+    :'下一步 <span class="material-icons" style="vertical-align:middle;font-size:18px">arrow_forward</span>';
+}
+function doRegister(){
+  const region=document.getElementById('reg-region').value;
+  if(!region){alert('請選擇所在縣市');return;}
+  const chips=[...document.querySelectorAll('.time-chip.selected')].map(c=>c.dataset.val);
+  currentUser={
+    name:document.getElementById('reg-name').value.trim(),
+    phone:document.getElementById('reg-phone').value.trim(),
+    email:document.getElementById('reg-email').value.trim(),
+    brand:document.getElementById('reg-brand').value,
+    model:document.getElementById('reg-model').value,
+    battery:parseInt(document.getElementById('reg-battery').value)||50,
+    connector:document.getElementById('reg-connector').value,
+    region,
+    chargePref:chips.length?chips:['不限時段'],
+    notifCharge:document.getElementById('pref-notif-charge').checked,
+    notifQueue:document.getElementById('pref-notif-queue').checked,
+    notifAd:document.getElementById('pref-notif-ad').checked,
+    dataShare:document.getElementById('pref-data-share').checked,
+  };
+  localStorage.setItem('ev_session','user');
+  localStorage.setItem('ev_user',JSON.stringify(currentUser));
+  document.getElementById('register-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  updateUserUI();
+  regStep=1;
+  setTimeout(initMap,100);
+}
+
+// ═══════════════════════════════ LOGIN ═══════════════════════════════
+function sendOtp(){
+  const ph=document.getElementById('phone-inp').value;
+  if(ph.length<10){alert('請輸入有效手機號碼');return;}
+  document.getElementById('otp-section').style.display='block';
+}
+function doLogin(){
+  const otp=document.getElementById('otp-inp');
+  if(!otp||!otp.value){alert('請輸入驗證碼');return;}
+  if(otp.value!=='123456'){alert('驗證碼錯誤，Demo 請輸入 123456');return;}
+  localStorage.setItem('ev_session','user');
+  localStorage.setItem('ev_user',JSON.stringify(currentUser));
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  updateUserUI();
+  setTimeout(initMap,100);
+}
+function doLogout(){
+  localStorage.removeItem('ev_session');
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('otp-section').style.display='none';
+  document.getElementById('otp-inp')&&(document.getElementById('otp-inp').value='');
+}
+
+// ═══════════════════════════════ NAVIGATION ═══════════════════════════════
+function navigate(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const titles={map:'充電地圖',detail:'充電站詳情',payment:'確認付款',monitor:'充電監控',history:'付款記錄',profile:'個人設定'};
+  document.getElementById('topbar-title').textContent=titles[page]||'';
+  if(page==='map')setTimeout(()=>map&&map.invalidateSize(),50);
+  if(page==='history') renderHistory();
+  // 非充電監控頁面時，若沒有在充電中就隱藏廣告卡片
+  if(page !== 'monitor' && !isCharging) dismissAd();
+}
+
+// ═══════════════════════════════ MAP ═══════════════════════════════
+function initMap(){
+  if(map)return;
+  map=L.map('map').setView([24.5,121.0],8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© OpenStreetMap',maxZoom:19
+  }).addTo(map);
+  addMarkers();
+  renderStations(STATIONS);
+}
+
+function addMarkers(){
+  STATIONS.forEach(s=>{
+    const color=s.status==='available'?'#00C853':s.status==='busy'?'#FF6D00':'#D32F2F';
+    const html=`<div class="custom-marker" style="background:${color}" title="${s.name}">
+      <span style="font-size:16px">⚡</span></div>`;
+    const icon=L.divIcon({html,className:'',iconSize:[36,36],iconAnchor:[18,18]});
+    const m=L.marker([s.lat,s.lng],{icon}).addTo(map);
+    m.bindPopup(`<div class="popup-content">
+      <div class="popup-name">${s.name}</div>
+      <div class="popup-sub">${s.operator}</div>
+      <div class="popup-stat">
+        <span class="popup-chip" style="color:${color}">${s.available}/${s.total} 可用</span>
+        <span class="popup-chip">${s.power}kW</span>
+        <span class="popup-chip">NT$${s.price}/度</span>
+      </div></div>`,{maxWidth:220});
+    m.on('click',()=>openStation(s.id));
+    markers[s.id]=m;
+  });
+}
+
+// ═══════════════════════════════ STATION LIST ═══════════════════════════════
+function setFilter(el,filter){
+  document.querySelectorAll('.filter-bar .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter=filter;
+  filterStations();
+}
+
+function filterStations(){
+  const q=document.getElementById('global-search').value.toLowerCase();
+  const filtered=STATIONS.filter(s=>{
+    if(currentFilter==='available'&&s.status!=='available')return false;
+    if(currentFilter==='7kw'&&s.power!==7)return false;
+    if(currentFilter==='11kw'&&s.power!==11)return false;
+    if(currentFilter==='22kw'&&s.power!==22)return false;
+    if(currentFilter==='150kw'&&s.power<150)return false;
+    if(q&&!s.name.toLowerCase().includes(q)&&!s.address.toLowerCase().includes(q))return false;
+    return true;
+  });
+  renderStations(filtered);
+}
+
+function renderStations(list){
+  document.getElementById('station-count').textContent=`顯示 ${list.length} 個充電站`;
+  const el=document.getElementById('station-list');
+  el.innerHTML=list.map(s=>{
+    const sc=s.status==='available'?'available':s.status==='busy'?'busy':'offline';
+    const sl=s.status==='available'?'可用':'busy'===s.status?'忙碌':'故障';
+    const ic=s.status==='available'?'#e8f5e9':'#fff3e0';
+    const icc=s.status==='available'?'#00C853':'#FF6D00';
+    return`<div class="station-card${selectedStation===s.id?' selected':''}" onclick="openStation('${s.id}')">
+      <div class="station-card-header">
+        <div class="station-icon" style="background:${ic}">
+          <span class="material-icons" style="color:${icc}">ev_station</span>
+        </div>
+        <div style="flex:1">
+          <div class="station-name">${s.name}</div>
+          <div class="station-op">${s.operator}</div>
+        </div>
+        <span class="status-badge status-${sc}">${sl}</span>
+      </div>
+      <div class="station-stats">
+        <span class="stat-chip" style="color:${s.available>0?'#00C853':'#D32F2F'}">
+          <span class="material-icons">power</span>${s.available}/${s.total}</span>
+        <span class="stat-chip" style="color:${s.wait===0?'#00C853':'#FF6D00'}">
+          <span class="material-icons">schedule</span>${s.wait===0?'立即充':'等'+s.wait+'分'}</span>
+        <span class="stat-chip" style="color:#2196F3">
+          <span class="material-icons">flash_on</span>${s.power}kW</span>
+        <span class="stat-chip" style="color:#f9a825">
+          <span class="material-icons">attach_money</span>NT$${s.price}/度</span>
+      </div>
+      <div class="station-address">
+        <span class="material-icons">location_on</span>
+        <span>${s.address}</span>
+        <span class="dist-badge">${s.dist}km</span>
+      </div></div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════ DETAIL ═══════════════════════════════
+function openStation(id){
+  const s=STATIONS.find(x=>x.id===id);
+  if(!s)return;
+  selectedStation=id;
+  navigate('detail',null);
+
+  document.getElementById('detail-name').textContent=s.name;
+  document.getElementById('detail-sub').textContent=`${s.operator} · ${s.address}`;
+  document.getElementById('d-available').textContent=`${s.available}/${s.total}`;
+  document.getElementById('d-available').style.color=s.available>0?'var(--green)':'var(--red)';
+  document.getElementById('d-power').textContent=`${s.power} kW`;
+  document.getElementById('d-price').textContent=`NT$${s.price}/度`;
+  document.getElementById('d-wait').textContent=s.wait===0?'無需等待':`${s.wait} 分鐘`;
+  document.getElementById('d-address').textContent=s.address;
+  document.getElementById('d-operator').textContent=s.operator;
+  document.getElementById('d-connectors').innerHTML=
+    s.connectors.map(c=>`<span class="amenity-chip"><span class="material-icons">power</span>${c}</span>`).join('');
+  document.getElementById('d-amenities').innerHTML=
+    s.amenities.map(a=>`<span class="amenity-chip"><span class="material-icons">check</span>${a}</span>`).join('');
+
+  const btn=document.getElementById('charge-btn');
+  if(isCharging){
+    btn.disabled=true;
+    btn.innerHTML=s.id===chargingStationId
+      ?'<span class="material-icons">electric_bolt</span> 充電進行中'
+      :'<span class="material-icons">block</span> 您已有充電中的站點';
+  } else {
+    btn.disabled=s.available===0||s.status==='offline';
+    btn.innerHTML=s.status==='offline'
+      ?'<span class="material-icons">build</span> 充電樁故障中'
+      :s.available>0
+        ?'<span class="material-icons">power</span> 開始充電並付款'
+        :'<span class="material-icons">block</span> 目前無可用充電樁';
+  }
+
+  // Queue chart
+  const now=new Date();
+  const bars=document.getElementById('queue-chart-bars');
+  const maxW=Math.max(...QUEUE_DATA,1);
+  bars.innerHTML=QUEUE_DATA.map((v,i)=>{
+    const t=new Date(now.getTime()+i*5*60000);
+    const lbl=`${t.getHours().toString().padStart(2,'0')}:${t.getMinutes().toString().padStart(2,'0')}`;
+    const h=Math.round((v/maxW)*88)+4;
+    const col=v===0?'var(--green)':v<10?'#8BC34A':v<20?'var(--orange)':'var(--red)';
+    return`<div class="chart-bar-wrap">
+      <div class="chart-val">${v>0?v+'':''}</div>
+      <div class="chart-bar" style="height:${h}px;background:${col}"></div>
+      <div class="chart-label">${i%2===0?lbl:''}</div></div>`;
+  }).join('');
+
+  sessionPrice=s.price; sessionPower=s.power;
+  updateEstimate();
+  renderStations(STATIONS);// refresh selected state
+  markers[id]&&map&&map.panTo([s.lat,s.lng]);
+}
+
+function updateEstimate(){
+  const cur=parseInt(document.getElementById('current-soc').value);
+  const tgt=parseInt(document.getElementById('target-soc').value);
+  const safeTarget=Math.max(tgt,cur+5);
+  const batt=75;// kWh
+  const kwh=(safeTarget-cur)/100*batt;
+  const mins=Math.round(kwh/sessionPower*60/0.92);
+  const cost=kwh*sessionPrice;
+
+  document.getElementById('current-soc-val').textContent=cur+'%';
+  document.getElementById('target-soc-val').textContent=safeTarget+'%';
+  document.getElementById('battery-current').style.width=cur+'%';
+  document.getElementById('battery-target').style.width=safeTarget+'%';
+  document.getElementById('est-time').textContent=mins<60?mins+' 分':Math.floor(mins/60)+'h '+(mins%60)+'m';
+  document.getElementById('est-cost').textContent='NT$'+Math.round(cost);
+  document.getElementById('est-kwh').textContent=kwh.toFixed(1)+' kWh';
+
+  sessionSoc=cur; sessionTarget=safeTarget;
+}
+
+function openNavigation(){
+  const s=STATIONS.find(x=>x.id===selectedStation);
+  if(s)window.open(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`,'_blank');
+}
+
+// ═══════════════════════════════ PAYMENT ═══════════════════════════════
+function goToPayment(){
+  if(isCharging){
+    alert('您目前正在充電中，請完成或停止後再開始新的充電。');
+    navigate('monitor',null);
+    return;
+  }
+  const s=STATIONS.find(x=>x.id===selectedStation);
+  if(!s)return;
+  const cur=parseInt(document.getElementById('current-soc').value);
+  const tgt=parseInt(document.getElementById('target-soc').value);
+  const kwh=(tgt-cur)/100*75;
+  const mins=Math.round(kwh/s.power*60/0.92);
+  const cost=kwh*s.price;
+
+  document.getElementById('pay-station').textContent=s.name;
+  document.getElementById('pay-op').textContent=s.operator;
+  document.getElementById('pay-time').textContent=`約 ${mins} 分鐘`;
+  document.getElementById('pay-kwh').textContent=`約 ${kwh.toFixed(1)} kWh`;
+  document.getElementById('pay-rate').textContent=`NT$${s.price}/度`;
+  document.getElementById('pay-total').textContent=`NT$${Math.round(cost)}`;
+  document.getElementById('pay-btn-text').textContent=`確認付款 NT$${Math.round(cost)}`;
+
+  navigate('payment',null);
+}
+
+function selectPayMethod(el){
+  document.querySelectorAll('.pay-method').forEach(m=>m.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function confirmPayment(){
+  const btn=document.getElementById('pay-btn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="material-icons" style="animation:spin 1s linear infinite">refresh</span> 處理中...';
+  setTimeout(()=>{
+    btn.disabled=false;
+    btn.innerHTML='<span class="material-icons">bolt</span><span id="pay-btn-text">確認付款</span>';
+    startMonitor();
+  },1500);
+}
+
+// ═══════════════════════════════ HISTORY ═══════════════════════════
+let HISTORY = [
+  {id:'h1',station:'台電北門充電站',operator:'台灣電力',date:'2026/03/09',kwh:27.3,mins:75, socFrom:20,socTo:80, cost:95},
+  {id:'h2',station:'U-POWER 西門站',operator:'U-POWER',  date:'2026/03/07',kwh:18.0,mins:49, socFrom:30,socTo:60, cost:76},
+  {id:'h3',station:'全家便利超充站',operator:'全家FamilyMart',date:'2026/03/05',kwh:36.0,mins:98,socFrom:10,socTo:70,cost:137},
+  {id:'h4',station:'TESLA 超充 101',operator:'Tesla',   date:'2026/03/01',kwh:45.0,mins:27, socFrom:5, socTo:80, cost:315},
+];
+
+function saveHistory(){ localStorage.setItem('ev_history', JSON.stringify(HISTORY)); }
+
+function addHistoryRecord(station, operator, kwh, mins, socFrom, socTo, cost){
+  const now = new Date();
+  const date = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`;
+  HISTORY.unshift({id:'h'+Date.now(), station, operator, date, kwh:parseFloat(kwh.toFixed(2)), mins, socFrom, socTo, cost:Math.round(cost)});
+  saveHistory();
+  renderHistory();
+}
+
+function renderHistory(){
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}`;
+  const monthly = HISTORY.filter(h => h.date.startsWith(thisMonth));
+  document.getElementById('hist-count').textContent = monthly.length + ' 次';
+  document.getElementById('hist-kwh').textContent = monthly.reduce((s,h)=>s+h.kwh,0).toFixed(1) + ' kWh';
+  document.getElementById('hist-cost').textContent = 'NT$' + monthly.reduce((s,h)=>s+h.cost,0);
+
+  document.getElementById('history-rows').innerHTML = HISTORY.length ? HISTORY.map(h=>`
+    <div class="table-row">
+      <div><div class="table-station">${h.station}</div><div class="table-op">${h.operator}</div></div>
+      <div>${h.date}</div>
+      <div>${h.kwh} kWh</div>
+      <div>${h.mins} 分鐘</div>
+      <div><span style="color:var(--red)">${h.socFrom}%</span> → <span style="color:var(--green)">${h.socTo}%</span></div>
+      <div><span class="cost-val">NT$${h.cost}</span></div>
+    </div>`).join('')
+    : '<div style="text-align:center;padding:40px;color:#9e9e9e">尚無充電紀錄</div>';
+}
+
+// ═══════════════════════════════ SYNC ═══════════════════════════════
+// Single source of truth: STATIONS array + localStorage.
+// Call syncAll() after any mutation.
+function syncAll(){
+  localStorage.setItem('ev_stations', JSON.stringify(STATIONS));
+  filterStations();
+  refreshMapMarkers();
+}
+
+// ═══════════════════════════════ LIVE SIMULATION ═══════════════════════════════
+// 模擬充電樁即時狀態變化（使用中完成、新用戶佔用、故障、修復）
+const faultTimers={};
+
+function runSimulationTick(){
+  STATIONS.forEach(s=>{
+    // 不干擾用戶正在充電的樁
+    if(s.id===chargingStationId) return;
+
+    const r=Math.random();
+
+    if(s.status==='offline'){
+      // 故障中：15% 機率修復
+      if(r<0.15){
+        s.status='available';
+        s.available=Math.max(1, Math.floor(s.total*0.3));
+        s.wait=0;
+        delete faultTimers[s.id];
+      }
+      return;
+    }
+
+    // 0.8% 機率發生故障（某個樁故障）
+    if(r<0.008 && s.total>=4){
+      s.available=Math.max(0, s.available-1);
+      if(s.available===0){
+        s.status='offline';
+        const faultTypes=['充電槍故障','網路連線中斷','過溫保護觸發','電源異常','軟體錯誤'];
+        s.faultDesc=faultTypes[Math.floor(Math.random()*faultTypes.length)];
+        s.faultTime=Date.now();
+      } else {
+        s.status='available';
+      }
+      syncAll();
+      return;
+    }
+
+    // 充電完成：有使用中的樁 → 釋放一個（available++）
+    const inUse=s.total-s.available;
+    if(inUse>0 && r<0.25){
+      s.available=Math.min(s.total, s.available+1);
+    }
+
+    // 新用戶來充電：有空位 → 佔用一個（available--）
+    if(s.available>0 && r>0.60 && r<0.85){
+      s.available=Math.max(0, s.available-1);
+    }
+
+    // 同步 status 與 wait
+    if(s.status!=='offline'){
+      s.status=s.available>0?'available':'busy';
+    }
+    s.wait=s.available>0?0:Math.floor(Math.random()*30)+5;
+  });
+
+  syncAll();
+}
+
+// 每 15 秒跑一次模擬（隨機選部分站點更新）
+setInterval(runSimulationTick, 15000);
+
+// Cross-tab sync: when another tab writes to localStorage, reload here
+window.addEventListener('storage', e=>{
+  if(e.key==='ev_stations'&&e.newValue){
+    try{
+      const parsed=JSON.parse(e.newValue);
+      STATIONS.length=0; STATIONS.push(...parsed);
+      filterStations();
+      refreshMapMarkers();
+    }catch(_){}
+  }
+});
+
+function refreshMapMarkers(){
+  if(!map) return;
+  STATIONS.forEach(s=>{
+    if(!markers[s.id]) return;
+    const color=s.status==='available'?'#00C853':s.status==='busy'?'#FF6D00':'#D32F2F';
+    const icon=L.divIcon({
+      html:`<div class="custom-marker" style="background:${color}" title="${s.name}"><span style="font-size:16px">⚡</span></div>`,
+      className:'',iconSize:[36,36],iconAnchor:[18,18]
+    });
+    markers[s.id].setIcon(icon);
+    markers[s.id].setPopupContent(`<div class="popup-content">
+      <div class="popup-name">${s.name}</div>
+      <div class="popup-sub">${s.operator}</div>
+      <div class="popup-stat">
+        <span class="popup-chip" style="color:${color}">${s.available}/${s.total} 可用</span>
+        <span class="popup-chip">${s.power}kW</span>
+        <span class="popup-chip">NT$${s.price}/度</span>
+      </div></div>`);
+  });
+}
+
+// ═══════════════════════════════ MONITOR ═══════════════════════════════
+function startMonitor(){
+  navigate('monitor',null);
+  const s=STATIONS.find(x=>x.id===selectedStation)||STATIONS[0];
+  // Decrease available count — user occupied a pile
+  if(s.available>0){
+    s.available--;
+    if(s.available===0) s.status='busy';
+    syncAll();
+  }
+  isCharging=true;
+  chargingStationId=s.id;
+  document.body.classList.add('charging-active');
+  document.getElementById('charging-bar').classList.add('active');
+  document.getElementById('cb-station').textContent=s.name;
+  document.getElementById('m-station').textContent=s.name;
+  document.getElementById('m-power').textContent=s.power+' kW';
+  document.getElementById('ring-target').textContent=sessionTarget+'%';
+
+  currentSoc=sessionSoc;
+  const totalKwh=(sessionTarget-sessionSoc)/100*75;
+  totalSecs=Math.round(totalKwh/sessionPower*3600/0.92);
+  const chargingStartTime=Date.now();
+
+  clearInterval(chargingTimer);
+  scheduleAdPush(totalSecs, s.id);
+  // Reset stop button state for reuse
+  const sb=document.getElementById('stop-btn');
+  sb.innerHTML='<span class="material-icons">stop_circle</span>停止充電';
+  sb.style.borderColor='var(--red)';sb.style.color='var(--red)';
+  sb.onclick=showStopModal;
+  document.getElementById('monitor-status').className='monitor-status charging';
+  document.getElementById('monitor-status-text').textContent='正在充電中...';
+  updateRing(currentSoc);
+
+  chargingTimer=setInterval(()=>{
+    const elapsed=Math.floor((Date.now()-chargingStartTime)/1000);
+    currentSoc=sessionSoc+Math.round((Math.min(elapsed,totalSecs)/totalSecs)*(sessionTarget-sessionSoc));
+    if(elapsed>=totalSecs){currentSoc=sessionTarget;clearInterval(chargingTimer);finishCharging(currentSoc,true);}
+
+    const kwh=(currentSoc-sessionSoc)/100*75;
+    const cost=kwh*sessionPrice;
+    const remainSec=Math.max(0,totalSecs-elapsed);
+    const mm=Math.floor(remainSec/60),ss=remainSec%60;
+    const em=Math.floor(elapsed/60),es=elapsed%60;
+
+    document.getElementById('ring-soc-text').textContent=currentSoc+'%';
+    document.getElementById('m-kwh').textContent=kwh.toFixed(2)+' kWh';
+    document.getElementById('m-cost').textContent='NT$'+Math.round(cost);
+    document.getElementById('m-elapsed').textContent=em+':'+String(es).padStart(2,'0');
+    document.getElementById('m-remain').textContent=mm+':'+String(ss).padStart(2,'0');
+    updateRing(currentSoc);
+    // charging bar updates
+    document.getElementById('cb-soc-fill').style.width=currentSoc+'%';
+    document.getElementById('cb-soc-text').textContent=currentSoc+'%';
+    document.getElementById('cb-remain').textContent=mm+':'+String(ss).padStart(2,'0');
+    document.getElementById('cb-cost').textContent='NT$'+Math.round(cost);
+    document.getElementById('cb-kwh').textContent=kwh.toFixed(2)+' kWh';
+  },1000);// 1 real second per tick
+}
+
+function updateRing(soc){
+  const r=80,circ=2*Math.PI*r;
+  const offset=circ*(1-soc/100);
+  const ring=document.getElementById('ring-progress');
+  ring.setAttribute('stroke-dashoffset',offset.toFixed(2));
+  ring.setAttribute('stroke',soc>=80?'var(--green)':'var(--blue)');
+}
+
+function finishCharging(finalSoc, completed=false){
+  if(finalSoc===undefined) finalSoc=currentSoc;
+  // Release the pile back
+  const s=STATIONS.find(x=>x.id===selectedStation);
+  if(s&&s.available<s.total){
+    s.available++;
+    if(s.status==='busy'&&s.available>0) s.status='available';
+    syncAll();
+  }
+  document.getElementById('monitor-status').className='monitor-status done';
+  document.getElementById('monitor-status-text').textContent=
+    completed?'充電完成！電量已達 '+finalSoc+'%':'充電已中斷，目前電量 '+finalSoc+'%';
+  document.getElementById('ring-soc-text').textContent=finalSoc+'%';
+  updateRing(finalSoc);
+  const stopBtn=document.getElementById('stop-btn');
+  stopBtn.innerHTML='<span class="material-icons">check_circle</span> 返回地圖';
+  stopBtn.style.borderColor='var(--green)';stopBtn.style.color='var(--green)';
+  stopBtn.onclick=()=>{
+    navigate('map',null);
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelector('.nav-item').classList.add('active');
+  };
+  // 寫入付費紀錄
+  const hs = STATIONS.find(x=>x.id===selectedStation);
+  if(hs){
+    const kwh = (finalSoc - sessionSoc) / 100 * 75;
+    const cost = kwh * sessionPrice;
+    const mins = Math.round((finalSoc - sessionSoc) / (sessionTarget - sessionSoc) * (totalSecs||600) / 60);
+    addHistoryRecord(hs.name, hs.operator, kwh, Math.max(1,mins), sessionSoc, finalSoc, cost);
+  }
+  cancelAdPush();
+  // hide charging bar
+  isCharging=false;
+  chargingStationId=null;
+  document.body.classList.remove('charging-active');
+  document.getElementById('charging-bar').classList.remove('active');
+}
+
+function showStopModal(){document.getElementById('stop-modal').classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function stopCharging(){
+  clearInterval(chargingTimer);
+  closeModal('stop-modal');
+  finishCharging(currentSoc, false);
+}
+
+// ═══════════════════════════════ ADMIN ═══════════════════════════════
+let editingStationId = null;
+let deletingStationId = null;
+
+function updateAdminStats(){
+  document.getElementById('admin-total-stations').textContent = STATIONS.length;
+  document.getElementById('admin-total-piles').textContent = STATIONS.reduce((s,x)=>s+x.total,0);
+  document.getElementById('admin-available').textContent = STATIONS.reduce((s,x)=>s+x.available,0);
+}
+
+function renderAdminTable(){
+  updateAdminStats();
+  const tbody = document.getElementById('admin-station-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = STATIONS.map(s=>{
+    const sc = s.status==='available'?'alert-online':s.status==='busy'?'alert-busy':'alert-offline';
+    const sl = s.status==='available'?'可用':s.status==='busy'?'忙碌':'離線';
+    return`<tr>
+      <td><div class="tbl-name">${s.name}</div><div class="tbl-op">${s.operator}</div></td>
+      <td>${s.power} kW</td>
+      <td><span class="alert-badge ${sc}">${sl}</span></td>
+      <td>${s.available}/${s.total}</td>
+      <td>NT$${s.price}/度</td>
+      <td>
+        <div class="tbl-actions">
+          <button class="tbl-btn tbl-edit" onclick="openEditStation('${s.id}')">
+            <span class="material-icons">edit</span>編輯
+          </button>
+          <button class="tbl-btn tbl-del" onclick="openDeleteStation('${s.id}')">
+            <span class="material-icons">delete</span>刪除
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openAddStation(){
+  editingStationId = null;
+  document.getElementById('station-modal-title').textContent = '新增充電站';
+  ['sm-name','sm-operator','sm-address','sm-connectors','sm-amenities'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('sm-power').value = '22';
+  document.getElementById('sm-total').value = '';
+  document.getElementById('sm-available').value = '';
+  document.getElementById('sm-price').value = '';
+  document.getElementById('sm-lat').value = '';
+  document.getElementById('sm-lng').value = '';
+  document.getElementById('sm-status').value = 'available';
+  document.getElementById('station-modal').classList.add('open');
+}
+
+function openEditStation(id){
+  const s = STATIONS.find(x=>x.id===id);
+  if(!s) return;
+  editingStationId = id;
+  document.getElementById('station-modal-title').textContent = '編輯充電站';
+  document.getElementById('sm-name').value = s.name;
+  document.getElementById('sm-operator').value = s.operator;
+  document.getElementById('sm-address').value = s.address;
+  document.getElementById('sm-power').value = s.power;
+  document.getElementById('sm-total').value = s.total;
+  document.getElementById('sm-available').value = s.available;
+  document.getElementById('sm-price').value = s.price;
+  document.getElementById('sm-lat').value = s.lat;
+  document.getElementById('sm-lng').value = s.lng;
+  document.getElementById('sm-status').value = s.status;
+  document.getElementById('sm-connectors').value = s.connectors.join(', ');
+  document.getElementById('sm-amenities').value = s.amenities.join(', ');
+  document.getElementById('station-modal').classList.add('open');
+}
+
+function saveStation(){
+  const name = document.getElementById('sm-name').value.trim();
+  const operator = document.getElementById('sm-operator').value.trim();
+  const address = document.getElementById('sm-address').value.trim();
+  const power = parseInt(document.getElementById('sm-power').value);
+  const total = parseInt(document.getElementById('sm-total').value);
+  const available = parseInt(document.getElementById('sm-available').value);
+  const price = parseFloat(document.getElementById('sm-price').value);
+  const lat = parseFloat(document.getElementById('sm-lat').value);
+  const lng = parseFloat(document.getElementById('sm-lng').value);
+  const status = document.getElementById('sm-status').value;
+  const connectors = document.getElementById('sm-connectors').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const amenities = document.getElementById('sm-amenities').value.split(',').map(x=>x.trim()).filter(Boolean);
+
+  if(!name||!operator||!address||isNaN(total)||isNaN(available)||isNaN(price)||isNaN(lat)||isNaN(lng)){
+    alert('請填寫所有必填欄位（*）');return;
+  }
+  if(available>total){alert('可用樁數不能大於總樁數');return;}
+
+  if(editingStationId){
+    const s = STATIONS.find(x=>x.id===editingStationId);
+    Object.assign(s,{name,operator,address,power,total,available,price,lat,lng,status,connectors,amenities,wait:available>0?0:10});
+    if(markers[editingStationId]&&map) markers[editingStationId].setLatLng([lat,lng]);
+  } else {
+    const newId = String(Date.now());
+    const newStation = {id:newId,name,operator,address,power,total,available,price,lat,lng,status,connectors,amenities,wait:available>0?0:10,dist:0};
+    STATIONS.push(newStation);
+    if(map){
+      const color=status==='available'?'#00C853':status==='busy'?'#FF6D00':'#D32F2F';
+      const html=`<div class="custom-marker" style="background:${color}" title="${name}"><span style="font-size:16px">⚡</span></div>`;
+      const icon=L.divIcon({html,className:'',iconSize:[36,36],iconAnchor:[18,18]});
+      const m=L.marker([lat,lng],{icon}).addTo(map);
+      m.bindPopup(`<div class="popup-content"><div class="popup-name">${name}</div><div class="popup-sub">${operator}</div><div class="popup-stat"><span class="popup-chip">${available}/${total}</span><span class="popup-chip">${power}kW</span><span class="popup-chip">NT$${price}/度</span></div></div>`,{maxWidth:220});
+      m.on('click',()=>openStation(newId));
+      markers[newId]=m;
+    }
+  }
+  closeModal('station-modal');
+  syncAll();
+}
+
+function openDeleteStation(id){
+  deletingStationId = id;
+  const s = STATIONS.find(x=>x.id===id);
+  document.getElementById('delete-modal-body').textContent = `確定要刪除「${s?s.name:'此充電站'}」嗎？此操作無法復原。`;
+  document.getElementById('delete-modal').classList.add('open');
+}
+
+function confirmDeleteStation(){
+  if(!deletingStationId) return;
+  const idx = STATIONS.findIndex(x=>x.id===deletingStationId);
+  if(idx>=0){
+    STATIONS.splice(idx,1);
+    if(markers[deletingStationId]&&map){
+      map.removeLayer(markers[deletingStationId]);
+      delete markers[deletingStationId];
+    }
+  }
+  deletingStationId = null;
+  closeModal('delete-modal');
+  syncAll();
+}
+
+// ═══════════════════════════════ RESTORE SESSION ON LOAD ═══════════════════════════════
+window.addEventListener('load',()=>{
+  // Restore STATIONS from localStorage if saved
+  const savedStations=localStorage.getItem('ev_stations');
+  if(savedStations){
+    try{
+      const parsed=JSON.parse(savedStations);
+      if(Array.isArray(parsed)&&parsed.length){STATIONS.length=0;STATIONS.push(...parsed);}
+    }catch(_){}
+  }
+  // 設定初始故障並立即寫入 localStorage（讓後台同步）
+  applyInitialFaults();
+  localStorage.setItem('ev_stations', JSON.stringify(STATIONS));
+
+  // Restore history
+  const savedHistory = localStorage.getItem('ev_history');
+  if(savedHistory){ try{ const p=JSON.parse(savedHistory); if(Array.isArray(p)&&p.length){ HISTORY.length=0; HISTORY.push(...p); } }catch(_){} }
+
+  const session=localStorage.getItem('ev_session');
+  if(session==='user'){
+    // Restore user data
+    const savedUser=localStorage.getItem('ev_user');
+    if(savedUser){try{Object.assign(currentUser,JSON.parse(savedUser));}catch(_){}}
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').style.display='block';
+    updateUserUI();
+    renderHistory();
+    setTimeout(initMap,100);
+  }
+});
+
+// ══════════════════ AD PUSH ══════════════════
+const DEFAULT_ADS_USER = [
+  {id:'a1',active:true,category:'drink',      icon:'☕',iconBg:'#fff3e0',sponsor:'路易莎咖啡',  offer:'充電中獨享！大杯拿鐵 75 折，限時 30 分鐘使用。',    tagDiscount:'75 折',  tagTime:'⏱ 限 30 分鐘', timeSlots:['morning','afternoon'], minMins:0,  avgDwellMins:15},
+  {id:'a2',active:true,category:'drink',      icon:'🥤',iconBg:'#e3f2fd',sponsor:'50嵐',        offer:'充電限定！珍珠奶茶買一送一，今日下午 2 點前有效。', tagDiscount:'買一送一',tagTime:'',              timeSlots:['afternoon'],           minMins:0,  avgDwellMins:10},
+  {id:'a3',active:true,category:'food',       icon:'🍔',iconBg:'#fce4ec',sponsor:'麥當勞',      offer:'充電中享用！大麥克套餐 85 折，出示優惠碼 EV85 即可。',tagDiscount:'85 折', tagTime:'⏱ 限 45 分鐘', timeSlots:['lunch','dinner'],       minMins:20, avgDwellMins:25},
+  {id:'a4',active:true,category:'convenience',icon:'🍜',iconBg:'#e8f5e9',sponsor:'全家便利商店',offer:'憑 EV 充電紀錄享關東煮第二件 5 折，限今日。',      tagDiscount:'第二件 5 折',tagTime:'',            timeSlots:['all'],                 minMins:0,  avgDwellMins:5},
+  {id:'a5',active:true,category:'shopping',   icon:'🛍️',iconBg:'#f3e5f5',sponsor:'家樂福',      offer:'充電中購物滿 NT$500 折 NT$80，刷聯名卡享紅利 3%。',tagDiscount:'折 NT$80',tagTime:'⏱ 限 60 分鐘', timeSlots:['afternoon','dinner'],   minMins:30, avgDwellMins:60},
+  {id:'a6',active:true,category:'wellness',   icon:'💆',iconBg:'#e0f7fa',sponsor:'享沐健康中心',offer:'推薦享受 60 分鐘頭肩按摩，預約享 9 折。',           tagDiscount:'9 折',   tagTime:'AI 推薦',       timeSlots:['all'],                 minMins:45, avgDwellMins:65},
+];
+let ADS = [];
+
+// 若舊資料沒有 category，依贊助商名稱推斷
+function inferCategory(ad){
+  if(ad.category) return ad.category;
+  const s = ad.sponsor || '';
+  if(/咖啡|嵐|飲料|茶|bubble/i.test(s)) return 'drink';
+  if(/便利|全家|7-?11|萊爾富/i.test(s))  return 'convenience';
+  if(/樂福|大潤發|愛買|百貨|購物/i.test(s)) return 'shopping';
+  if(/健康|美容|按摩|spa|wellness/i.test(s)) return 'wellness';
+  return 'food';
+}
+
+function loadUserAds(){
+  const saved = localStorage.getItem('ev_ads');
+  if(saved){
+    try{
+      const parsed = JSON.parse(saved);
+      // 遷移舊資料：補上 category
+      ADS = parsed.filter(a=>a.active).map(a=>({...a, category: inferCategory(a)}));
+      return;
+    }catch(_){}
+  }
+  ADS = DEFAULT_ADS_USER.map(a=>({...a}));
+}
+loadUserAds();
+window.addEventListener('storage', e=>{
+  if(e.key==='ev_ads' && e.newValue){
+    try{
+      const parsed = JSON.parse(e.newValue);
+      ADS = parsed.filter(a=>a.active).map(a=>({...a, category: inferCategory(a)}));
+    }catch(_){}
+  }
+});
+
+// ── AI 附近門市模擬（僅用於顯示距離，不影響選擇排名）
+function simulateNearbyStore(adId, stationId){
+  const key = adId + '|' + stationId;
+  let h = 2166136261;
+  for(let i=0;i<key.length;i++){ h ^= key.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  const dist = 80 + (h % 721);
+  const walkMins = Math.ceil(dist / 80);
+  return { dist, walkMins };
+}
+
+// ── 判斷廣告在當下是否符合投放條件
+// walkMins: 步行至門市所需分鐘；需確保「步行 + 平均停留 ≤ 剩餘充電時間」
+function isAdEligible(ad, remainMins, walkMins=0){
+  // 1. 步行時間 + 平均停留時間 不得超過剩餘充電時間
+  if(walkMins + (ad.avgDwellMins || 0) > remainMins) return false;
+
+  // 2. 最短剩餘充電時間限制
+  if(remainMins < (ad.minMins || 0)) return false;
+
+  // 3. 投放時段
+  const slots = ad.timeSlots || ['all'];
+  if(slots.includes('all')) return true;
+  const h = new Date().getHours();
+  return (slots.includes('morning')   && h >= 6  && h < 9)  ||
+         (slots.includes('lunch')     && h >= 11 && h < 14) ||
+         (slots.includes('afternoon') && h >= 14 && h < 17) ||
+         (slots.includes('dinner')    && h >= 17 && h < 21) ||
+         (slots.includes('late')      && (h >= 21 || h < 6));
+}
+
+function getBestAd(remainMins, stationId){
+  const pool = ADS
+    .filter(ad => !adShownIds.includes(ad.id) && !adShownCategories.includes(ad.category))
+    .map(ad => {
+      const {dist, walkMins} = simulateNearbyStore(ad.id, stationId);
+      return { ad, dist, walkMins };
+    })
+    .filter(({ad, walkMins}) => isAdEligible(ad, remainMins, walkMins))
+    .sort((a, b) => a.dist - b.dist); // 距離近的優先
+  return pool[0] || null;
+}
+
+let adTimer=null, adAutoTimer=null, adShownIds=[], adShownCategories=[], adProgressInterval=null;
+
+function showAd(ad, dist, walkMins){
+  if(!ad) return;
+  adShownIds.push(ad.id);
+  if(ad.category) adShownCategories.push(ad.category);
+  currentAdForOffer = {ad, dist, walkMins};
+  document.getElementById('ad-icon').textContent=ad.icon;
+  document.getElementById('ad-icon').style.background=ad.iconBg;
+  document.getElementById('ad-name').textContent=ad.sponsor;
+  const dwellMins = ad.avgDwellMins || 0;
+  document.getElementById('ad-meta').textContent=`📍 距離 ${dist}m・步行 ${walkMins} 分・停留約 ${dwellMins} 分`;
+  document.getElementById('ad-offer').textContent=ad.offer;
+  const tags=[
+    ad.tagDiscount ?{t:ad.tagDiscount,c:'discount'}:null,
+    ad.tagTime     ?{t:ad.tagTime,    c:'time'}    :null,
+    {t:`📍 ${dist}m`, c:'dist'},
+  ].filter(Boolean);
+  document.getElementById('ad-tags').innerHTML=tags.map(t=>`<span class="ad-tag ${t.c}">${t.t}</span>`).join('');
+  document.getElementById('ad-card').classList.add('show');
+  // progress bar countdown (12 seconds auto-dismiss)
+  const fill=document.getElementById('ad-progress-fill');
+  fill.style.transition='none'; fill.style.width='100%';
+  clearInterval(adProgressInterval);
+  let pct=100;
+  adProgressInterval=setInterval(()=>{
+    pct-=(100/12);
+    fill.style.transition='width 1s linear';
+    fill.style.width=Math.max(0,pct)+'%';
+    if(pct<=0){ clearInterval(adProgressInterval); dismissAd(); }
+  },1000);
+  // push to notification list
+  NOTIFICATIONS.unshift({id:Date.now(),unread:true,icon:'local_offer',iconBg:'#fff3e0',iconColor:'#FF6D00',
+    title:'AI 推薦優惠・'+ad.sponsor, desc:ad.offer, ts:Date.now()});
+  renderNotifList();
+}
+
+function dismissAd(){
+  clearInterval(adProgressInterval);
+  document.getElementById('ad-card').classList.remove('show');
+}
+
+let currentAdForOffer = null;
+
+function claimAdOffer(){
+  clearInterval(adProgressInterval);
+  document.getElementById('ad-card').classList.remove('show');
+  if(!currentAdForOffer) return;
+  const {ad, dist, walkMins} = currentAdForOffer;
+  document.getElementById('om-icon').textContent = ad.icon;
+  document.getElementById('om-icon').style.background = ad.iconBg;
+  document.getElementById('om-brand').textContent = ad.sponsor;
+  document.getElementById('om-meta').textContent = `距離 ${dist}m・步行約 ${walkMins} 分鐘`;
+  document.getElementById('om-offer').textContent = ad.offer;
+  const tags = [ad.tagDiscount, ad.tagTime].filter(Boolean);
+  document.getElementById('om-tags').innerHTML = tags.map(t =>
+    `<span class="offer-tag" style="background:#e8f5e9;color:#1b5e20">${t}</span>`
+  ).join('');
+  document.getElementById('om-ai-note').textContent =
+    `AI 偵測您充電約 ${Math.round((totalSecs||600)/60)} 分鐘，步行 ${walkMins} 分鐘可到達 ${ad.sponsor}，為您推薦此優惠。`;
+  const btn = document.getElementById('om-claim-btn');
+  btn.className = 'offer-claim-btn';
+  btn.innerHTML = '<span class="material-icons">redeem</span>立即領取優惠';
+  btn.onclick = doClaimOffer;
+  document.getElementById('offer-modal').classList.add('open');
+}
+
+function closeOfferModal(){
+  document.getElementById('offer-modal').classList.remove('open');
+}
+
+function doClaimOffer(){
+  const btn = document.getElementById('om-claim-btn');
+  btn.className = 'offer-claim-btn claimed';
+  btn.innerHTML = '<span class="material-icons">check_circle</span>優惠已領取！';
+  btn.onclick = null;
+  setTimeout(closeOfferModal, 1800);
+}
+
+function scheduleAdPush(totalRemainSecs, stationId){
+  clearTimeout(adTimer); clearTimeout(adAutoTimer);
+  adShownIds=[]; adShownCategories=[];
+  // 第一波：充電開始 6 秒後推送評分最高的廣告
+  adTimer=setTimeout(()=>{
+    loadUserAds(); // 確保取得最新 admin 設定（含停用廣告）
+    const remainMins=Math.round(totalRemainSecs/60);
+    const m=getBestAd(remainMins, stationId);
+    if(m) showAd(m.ad, m.dist, m.walkMins);
+    // 第二波：充電剩一半時重新評分，推送不同類別廣告
+    const halfMs=(totalRemainSecs/2)*1000;
+    adAutoTimer=setTimeout(()=>{
+      loadUserAds();
+      const rm=Math.round((totalRemainSecs/2)/60);
+      const m2=getBestAd(rm, stationId);
+      if(m2) showAd(m2.ad, m2.dist, m2.walkMins);
+    }, halfMs);
+  }, 2000);
+}
+
+function cancelAdPush(){
+  clearTimeout(adTimer); clearTimeout(adAutoTimer);
+  clearInterval(adProgressInterval);
+  document.getElementById('ad-card').classList.remove('show');
+}
+
+// ══════════════════ NOTIFICATIONS ══════════════════
+function timeAgo(ts){
+  const diff=Math.floor((Date.now()-ts)/1000);
+  if(diff<60) return '剛才';
+  if(diff<3600) return Math.floor(diff/60)+' 分前';
+  if(diff<86400) return Math.floor(diff/3600)+' 小時前';
+  const d=new Date(ts);
+  const today=new Date(); today.setHours(0,0,0,0);
+  const yesterday=new Date(today); yesterday.setDate(today.getDate()-1);
+  if(d>=yesterday && d<today) return '昨天 '+d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+  return (d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+const _now=Date.now();
+const NOTIFICATIONS = [
+  {id:1, unread:true,  icon:'battery_charging_full', iconBg:'#e8f5e9', iconColor:'#00C853',
+   title:'充電完成', desc:'您的車輛已充至 80%，可前往取車。', ts:_now-2*60*1000},
+  {id:2, unread:true,  icon:'schedule', iconBg:'#e3f2fd', iconColor:'#2196F3',
+   title:'排隊預估更新', desc:'台電北門充電站預計 8 分鐘後有空位。', ts:_now-5*60*1000},
+  {id:3, unread:true,  icon:'local_offer', iconBg:'#fff3e0', iconColor:'#FF6D00',
+   title:'AI 推薦優惠', desc:'充電中附近商家提供限時折扣優惠，請查看廣告推播。', ts:_now-18*60*1000},
+  {id:4, unread:false, icon:'warning', iconBg:'#fce4ec', iconColor:'#D32F2F',
+   title:'站點異常通知', desc:'全家便利超充站充電樁故障，建議改往 U-POWER 西門站。', ts:_now-75*60*1000},
+  {id:5, unread:false, icon:'ev_station', iconBg:'#e8f5e9', iconColor:'#2E7D32',
+   title:'附近站點可用', desc:'TESLA 超充 101 現有 7 個空位，距您 2.7km。', ts:_now-2.5*3600*1000},
+  {id:6, unread:false, icon:'receipt', iconBg:'#e3f2fd', iconColor:'#2196F3',
+   title:'付款成功', desc:'NT$137 已透過 LINE Pay 完成扣款，感謝您的使用。', ts:_now-26*3600*1000},
+];
+
+function renderNotifList(){
+  const unreadCount = NOTIFICATIONS.filter(n=>n.unread).length;
+  const badge = document.getElementById('notif-count-badge');
+  if(badge){ badge.textContent = unreadCount; badge.style.display = unreadCount ? 'inline' : 'none'; }
+
+  document.getElementById('notif-list').innerHTML = NOTIFICATIONS.length ? NOTIFICATIONS.map(n=>`
+    <div class="notif-item ${n.unread?'unread':''}" onclick="readNotif(${n.id})">
+      <div class="notif-icon" style="background:${n.iconBg}">
+        <span class="material-icons" style="color:${n.iconColor}">${n.icon}</span>
+      </div>
+      <div class="notif-content">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-desc">${n.desc}</div>
+        <div class="notif-time">${timeAgo(n.ts)}</div>
+      </div>
+    </div>`).join('')
+  : `<div class="notif-empty"><span class="material-icons">notifications_none</span>目前沒有通知</div>`;
+}
+
+function toggleNotifPanel(){
+  const panel = document.getElementById('notif-panel');
+  const isOpen = panel.classList.toggle('open');
+  if(isOpen) renderNotifList();
+  // close when clicking outside
+  if(isOpen){
+    setTimeout(()=>document.addEventListener('click', closeNotifOutside, {once:true}), 0);
+  }
+}
+
+function closeNotifOutside(e){
+  const panel = document.getElementById('notif-panel');
+  const btn   = document.getElementById('notif-btn');
+  if(!panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)){
+    panel.classList.remove('open');
+  }
+}
+
+function readNotif(id){
+  const n = NOTIFICATIONS.find(x=>x.id===id);
+  if(n) n.unread = false;
+  renderNotifList();
+  const unread = NOTIFICATIONS.filter(x=>x.unread).length;
+  const btn = document.getElementById('notif-btn');
+  if(unread === 0) btn.classList.add('read'); else btn.classList.remove('read');
+}
+
+function markAllRead(){
+  NOTIFICATIONS.forEach(n=>n.unread=false);
+  renderNotifList();
+  document.getElementById('notif-btn').classList.add('read');
+}
+
+// ─── Spin animation for payment button ───
+const style=document.createElement('style');
+style.textContent='@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}';
+document.head.appendChild(style);
+</script>
+</body>
+</html>
